@@ -1021,3 +1021,25 @@ test('29. speed and safety: compressed replies, only changed data sections, no d
   const lim = await api('POST', '/api/v1/auth/otp/request', { phone: adm, audience: 'staff' });
   assert.equal(lim.status, 429); assert.match(lim.message, /try again after|wait a minute/);
 });
+
+test('30. phone app: push token registration, notifications queued for tasks and new leads, call notes', async () => {
+  const admin = await q1(`select id from users where role = 'admin' and active order by created_at limit 1`);
+  assert.equal((await api('POST', '/api/v1/push/register', { token: 'not-a-token' }, T.owner)).status, 400);
+  const reg = await api('POST', '/api/v1/push/register', { token: 'ExponentPushToken[abcdefghijklmnop]', platform: 'android' }, T.owner);
+  assert.ok(reg.ok);
+  assert.equal((await q1(`select user_id from push_tokens where token = 'ExponentPushToken[abcdefghijklmnop]'`)).user_id, admin.id);
+  // a second staff member gives the admin a task -> one push job for the admin
+  const tester = await q1(`insert into users(id, name, role, phone) values ('u-push-test', 'Push Tester', 'pm', '+919811166601') returning id`);
+  await M.db.pool.query('delete from jobs where kind = $1', ['push.send']);
+  const { pushTask } = await import('../src/modules/tasks.js');
+  await pushTask(M.db.pool, { title: 'Check kitchen site', assignee: admin.id, assigner: tester.id, deadline: new Date().toISOString().slice(0, 10) } as any);
+  const job = await q1(`select payload from jobs where kind = 'push.send' order by id desc limit 1`);
+  assert.deepEqual(job.payload.users, [admin.id]); assert.match(job.payload.msg.body, /Check kitchen site/);
+  // call notes land on the lead's timeline and move a new lead to Contacted
+  const lead = await api('POST', '/api/v1/leads', { name: 'Notes Lead', phone: '9811166602', source: 'online', sub: 'Website' }, T.owner);
+  const n = await api('POST', `/api/v1/leads/${lead.id}/notes`, { text: 'Wants handleless kitchen, call back Monday', called: true }, T.owner);
+  const l = n.state.crm.leads.find((x: any) => x.id === lead.id);
+  assert.equal(l.stage, 'contacted'); assert.ok(l.timeline.some((t: any) => /Call · Wants handleless/.test(t.text)));
+  assert.ok((await api('POST', '/api/v1/push/unregister', { token: 'ExponentPushToken[abcdefghijklmnop]' }, T.owner)).ok);
+  assert.equal(await q1(`select token from push_tokens where token = 'ExponentPushToken[abcdefghijklmnop]'`), undefined);
+});

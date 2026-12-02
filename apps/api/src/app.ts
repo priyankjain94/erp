@@ -5,6 +5,7 @@ import { HttpError } from './core/util.js';
 import { installInbound } from './integrations/inbound.js';
 import { ingestLeadgenWebhook } from './integrations/metaLeads.js';
 import { storageRoutes } from './integrations/storage.js';
+import { pushRoutes } from './integrations/push.js';
 import { ingestWhatsAppWebhook, forwardWebhook, validSignature, verifyHandshake } from './integrations/whatsapp.js';
 import { adminRoutes } from './modules/admin.js';
 import { authRoutes } from './modules/auth.js';
@@ -23,7 +24,7 @@ export function buildApp() {
     // dbMs = one round trip to the database; it should be under 10 ms when the app and database are in the same region
     const t = [] as number[];
     for (let i = 0; i < 3; i++) { const s = performance.now(); await db.query('select 1'); t.push(Math.round(performance.now() - s)); }
-    return { ok: true, time: new Date().toISOString(), version: '1.17.0', dbMs: Math.min(...t), dbMsFirst: t[0] };
+    return { ok: true, time: new Date().toISOString(), version: '1.18.0', dbMs: Math.min(...t), dbMsFirst: t[0] };
   });
 
   // Meta webhooks: GET handshake + signed POSTs. Always answer 200 quickly; processing happens in jobs.
@@ -50,7 +51,7 @@ export function buildApp() {
     return { ok: true, queued: n };
   });
 
-  authRoutes(r); adminRoutes(r); crmRoutes(r); opsRoutes(r); taskRoutes(r); scopeRoutes(r); workflowRoutes(r); customerRoutes(r); businessRoutes(r); supportRoutes(r); storageRoutes(r);
+  authRoutes(r); adminRoutes(r); crmRoutes(r); opsRoutes(r); taskRoutes(r); scopeRoutes(r); workflowRoutes(r); customerRoutes(r); businessRoutes(r); supportRoutes(r); storageRoutes(r); pushRoutes(r);
   installInbound();
   return createServer(r);
 }

@@ -1,3 +1,4 @@
+import { notify } from '../integrations/push.js';
 import { z } from 'zod';
 import { config } from '../core/config.js';
 import { db, many, one, tx, type Q } from '../core/db.js';
@@ -327,6 +328,8 @@ export function opsRoutes(r: Router) {
       const pc = await one(q, 'select c.name, c.phone from projects p join customers c on c.id = p.customer_id where p.id = $1', [it.project_id]);
       await sendTemplate(pc.phone, 'drawing_for_approval', [first(pc.name), d.rev, `${typeName(it.type).toLowerCase()} (${it.room_name})`], { q, related: { type: 'item', id: it.id }, buttons: [`DRAWING_APPROVE:${it.id}`, `DRAWING_CHANGE:${it.id}`] });
       await act(q, it.project_id, `${it.code}: ${d.rev} sent to customer on WhatsApp with Approve button`);
+      const cust = await one(q, 'select customer_id from projects where id = $1', [it.project_id]);
+      await notify(q, { customers: [cust?.customer_id] }, { title: 'Drawing ready for your approval', body: `${typeName(it.type)} (${it.room_name}) · ${d.rev}`, data: { kind: 'approval', id: it.id } });
     });
     return done(ctx);
   });

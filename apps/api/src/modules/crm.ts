@@ -1,3 +1,4 @@
+import { notify } from '../integrations/push.js';
 import { z } from 'zod';
 import { db, many, one, tx, type Q } from '../core/db.js';
 import { parse, type Ctx, type Router } from '../core/http.js';
@@ -66,6 +67,8 @@ export async function createLead(q: Q, by: U | null, f: NewLead, opts: { welcome
   if (dup) await tl(q, id, 'Duplicate number: flagged for manager review');
   if (ownerId && opts.task !== false) await pushTask(q, { title: `Call new lead · ${f.name.trim()}`, assignee: ownerId, assigner: by?.user.id || ownerId, deadline: todayStr(), priority: 'urgent', notify: true });
   if (by && opts.audit !== false) await audit(q, by, 'lead.create', `Added lead ${f.name.trim()} (${src.name})`, 'lead', id);
+  // leads that arrive by themselves (Meta ads, WhatsApp) ping the owner's phone; a lead someone else adds pings via its call task
+  if (!by && ownerId) await notify(q, { users: [ownerId] }, { title: `New lead · ${src.name}`, body: `${f.name.trim()}${f.interest ? ' · ' + f.interest : ''}${f.area ? ' · ' + f.area : ''}`, data: { kind: 'lead', id } });
   return { id, dup: !!dup, ownerName, ownerId };
 }
 
@@ -222,6 +225,16 @@ export function crmRoutes(r: Router) {
       const l = await one(q, 'select * from leads where id = $1 for update', [ctx.params.id]); if (!l) throw notFound();
       if (b.followUpDays !== undefined) { const d = addDays(b.followUpDays); await q.query('update leads set follow_up = $2 where id = $1', [l.id, d]); await tl(q, l.id, `Follow-up set for ${fmtDate(d)}`); }
       if (b.owner) { const oid = await ownerIdByName(q, b.owner); if (!oid) throw bad('Unknown owner'); await q.query('update leads set owner_id = $2 where id = $1', [l.id, oid]); await tl(q, l.id, `Reassigned to ${b.owner}`); await audit(q, p, 'lead.owner', `${l.name} reassigned to ${b.owner}`, 'lead', l.id); }
+    });
+    return done(ctx);
+  });
+  /* a note on the lead's timeline (call notes from the phone app) */
+  r.post('/api/v1/leads/:id/notes', staff('crm'), async ctx => {
+    const p = userOf(ctx); const b = parse(z.object({ text: z.string().trim().min(1).max(1000), called: z.boolean().default(false) }), ctx.body);
+    await tx(async q => {
+      const l = await one(q, 'select id, stage from leads where id = $1', [ctx.params.id]); if (!l) throw notFound('Lead not found');
+      await tl(q, l.id, `${b.called ? 'Call · ' : 'Note · '}${b.text} (${p.user.name})`);
+      if (b.called && l.stage === 'new') await moveLead(q, p, l.id, 'contacted');
     });
     return done(ctx);
   });
