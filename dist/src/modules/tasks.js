@@ -1,3 +1,4 @@
+import { notify } from '../integrations/push.js';
 import { z } from 'zod';
 import { config } from '../core/config.js';
 import { db, many, one, tx } from '../core/db.js';
@@ -34,6 +35,8 @@ export async function pushTask(q, t) {
     const id = 'T' + (await one(q, `select nextval('task_seq') n`)).n;
     await q.query(`insert into tasks(id, title, project_id, item_id, assignee_id, assigner_id, deadline, original_deadline, priority, auto, proof, repeat, verify, template) values ($1,$2,$3,$4,$5,$6,$7,$7,$8,$9,$10,$11,$12,$13)`, [id, t.title, t.projectId || null, t.itemId || null, t.assignee, t.assigner, t.deadline, t.priority || 'normal', !!t.auto, t.proof || '', t.repeat || '', !!t.verify, t.template || null]);
     await q.query(`insert into task_events(task_id, e, by_id, to_id) values ($1, 'assigned', $2, $3)`, [id, t.assigner, t.assignee]);
+    if (t.assignee !== t.assigner)
+        await notify(q, { users: [t.assignee] }, { title: t.priority === 'urgent' ? 'Urgent task for you' : 'New task for you', body: `${t.title} · due ${t.deadline}`, data: { kind: 'task', id } });
     if (t.notify !== false) {
         const [a, by] = await Promise.all([userRow(q, t.assignee), userRow(q, t.assigner)]);
         if (a)

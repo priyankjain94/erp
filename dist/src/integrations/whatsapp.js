@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { config, whatsappLive } from '../core/config.js';
 import { db, one } from '../core/db.js';
 import { enqueue, registerJob } from '../core/jobs.js';
+import { notify as notifyLater } from './push.js';
 import { log, normPhone, safeEqual, waNumber } from '../core/util.js';
 import { AUTOMATIONS, renderTemplate, WA_TEMPLATES } from '../domain.js';
 import { SAMPLE_MP4, SAMPLE_PDF } from './samples.js';
@@ -268,6 +269,9 @@ registerJob('wa.inbound', async ({ id }) => {
     if (/^\s*stop\s*$/i.test(inbound.text || ''))
         await db.query('update wa_contacts set opted_out_at = now() where phone = $1', [from]);
     await inboundHandler(inbound);
+    const lead = await one(db, `select id, name, owner_id from leads where phone = $1 and stage not in ('lost') order by created_at desc limit 1`, [from]);
+    if (lead?.owner_id)
+        await notifyLater(db, { users: [lead.owner_id] }, { title: `${lead.name} replied on WhatsApp`, body: (inbound.text || `sent a ${inbound.type}`).slice(0, 200), data: { kind: 'lead', id: lead.id } });
     await db.query(`update webhook_events set processed_at = now() where source = 'wa.message' and external_id = $1`, [id]);
 });
 /** Create / sync templates in Meta (WhatsApp Manager) from WA_TEMPLATES. Used by the admin setup script. */

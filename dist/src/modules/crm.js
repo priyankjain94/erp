@@ -1,3 +1,4 @@
+import { notify } from '../integrations/push.js';
 import { z } from 'zod';
 import { db, many, one, tx } from '../core/db.js';
 import { parse } from '../core/http.js';
@@ -85,6 +86,9 @@ export async function createLead(q, by, f, opts = {}) {
         await pushTask(q, { title: `Call new lead · ${f.name.trim()}`, assignee: ownerId, assigner: by?.user.id || ownerId, deadline: todayStr(), priority: 'urgent', notify: true });
     if (by && opts.audit !== false)
         await audit(q, by, 'lead.create', `Added lead ${f.name.trim()} (${src.name})`, 'lead', id);
+    // leads that arrive by themselves (Meta ads, WhatsApp) ping the owner's phone; a lead someone else adds pings via its call task
+    if (!by && ownerId)
+        await notify(q, { users: [ownerId] }, { title: `New lead · ${src.name}`, body: `${f.name.trim()}${f.interest ? ' · ' + f.interest : ''}${f.area ? ' · ' + f.area : ''}`, data: { kind: 'lead', id } });
     return { id, dup: !!dup, ownerName, ownerId };
 }
 export async function moveLead(q, by, id, stage, reason = '') {
@@ -333,6 +337,20 @@ export function crmRoutes(r) {
                 await tl(q, l.id, `Reassigned to ${b.owner}`);
                 await audit(q, p, 'lead.owner', `${l.name} reassigned to ${b.owner}`, 'lead', l.id);
             }
+        });
+        return done(ctx);
+    });
+    /* a note on the lead's timeline (call notes from the phone app) */
+    r.post('/api/v1/leads/:id/notes', staff('crm'), async (ctx) => {
+        const p = userOf(ctx);
+        const b = parse(z.object({ text: z.string().trim().min(1).max(1000), called: z.boolean().default(false) }), ctx.body);
+        await tx(async (q) => {
+            const l = await one(q, 'select id, stage from leads where id = $1', [ctx.params.id]);
+            if (!l)
+                throw notFound('Lead not found');
+            await tl(q, l.id, `${b.called ? 'Call · ' : 'Note · '}${b.text} (${p.user.name})`);
+            if (b.called && l.stage === 'new')
+                await moveLead(q, p, l.id, 'contacted');
         });
         return done(ctx);
     });
