@@ -133,11 +133,11 @@ def surround(p,r,H,walls):
 def base(r,p,H,M,R):
     for a,b in((0,r["fill"][0]),(r["wall"]-r["fill"][1],r["fill"][1])): p.r(a,0,b,H,M["base"])
 def hidden(r):
-    x=r["fill"][0]
+    x=r["fill"][0]; o=[]
     for c in r["cabs"]:
-        if c["m"]=="LC": return (x+c["w"]-600 if r["corner"]=="R" else x)
+        if c["m"]=="LC": o.append(x+c["w"]-600 if (c.get("corner") or r["corner"])=="R" else x)
         x+=c["w"]
-    return None
+    return o
 def compose(D,p):
     D.p=p.q+[q for q in D.p if not(q[0]=="pl" and q[1]=="HATCH")]; return D
 def internal(r,k,M,walls):
@@ -151,8 +151,7 @@ def internal(r,k,M,walls):
         if c.get("open"): ox.append((x,x+c["w"]))
         if c["m"] in("BL","BR"): p.r(x+(c["door"] if c["m"]=="BR" else 18),60,c["w"]-c["door"]-18,r["body"]-85,M["base"])
         x+=c["w"]
-    hx=hidden(r); 
-    if hx is not None: p.r(hx,0,600,H,"#ECE8E1"); diag(p,hx,0,600,H,"#A9A399",45,.07)
+    for hx in hidden(r): p.r(hx,0,600,H,"#ECE8E1"); diag(p,hx,0,600,H,"#A9A399",45,.07)
     f=lambda z:any(a<=z[1]<b for a,b in ox); fillzones(p,[z for z in D.z if f(z)],M,R,True); fillzones(p,[z for z in D.z if not f(z)],M,R)
     return compose(D,p)
 def external(r,k,M,walls):
@@ -190,7 +189,7 @@ def external(r,k,M,walls):
             elif c["m"] in("BL","BR"):
                 for z0,hh in((60,B-60),(B,r["loft"])): p.r(a,z0,b-a,hh,M["base"]); straight(p,a,z0,b-a,hh,M["grain"],R,20)
         x+=w
-    if hx is not None: p.r(hx,0,600,H,"#ECE8E1"); diag(p,hx,0,600,H,"#A9A399",45,.07)
+    for hq in hx: p.r(hq,0,600,H,"#ECE8E1"); diag(p,hq,0,600,H,"#A9A399",45,.07)
     return compose(D,p)
 def mix(a,b,t):
     f=lambda c:[int(c[i:i+2],16) for i in(1,3,5)]; return "#%02X%02X%02X"%tuple(round(u*(1-t)+v*t) for u,v in zip(f(a),f(b)))

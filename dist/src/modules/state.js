@@ -7,7 +7,7 @@ import { stageTargets, taskTemplates } from './tasks.js';
 import { loadDrafts } from './workflow.js';
 import { partnerStats } from './business.js';
 import { customerTickets, loadTickets } from './support.js';
-import { loadOrders } from '../proposals/orders.js';
+import { loadOrders, proposalRates } from '../proposals/orders.js';
 const ms = (d) => d ? new Date(d).getTime() : null;
 const group = (rows, key) => {
     const m = new Map();
@@ -207,7 +207,7 @@ export async function staffState(p, q = db) {
             })
         };
     }
-    const settings = { stageTargets: stageT, taskTemplates: taskT };
+    const settings = { stageTargets: stageT, taskTemplates: taskT, proposalAi: (await proposalRates(q)).ai };
     return { erp: { me, projects, items, tasks, users, roles, audit, accessRequests, tickets, settings, drafts, orders }, crm, server: { wa } };
 }
 /** What a customer sees: only their own projects, in customer-friendly terms. */
