@@ -3575,6 +3575,7 @@ function ProposalRates(){
     <div className="inline" style=${{justifyContent:'space-between'}}><h3 style=${{margin:0}}>Quotation rates</h3><button className="btn small" onClick=${() => setOpen(!open)}>${open ? 'Close' : 'Set rates'}</button></div>
     ${open && html`<p className="hint">Each proposal's quotation is worked out from its walls: wardrobe and loft front area × these rates, plus GST. Only you can change them.</p>
       ${r ? html`<div className="form" style=${{padding:0}}>${F.map(([k, label]) => html`<label key=${k}>${label}<input type="number" min="0" value=${r[k]} onInput=${e => setR({...r, [k]:e.target.value})}/></label>`)}
+        <label className="full">Designer (Claude model)<select value=${r.model} onChange=${e => setR({...r, model:e.target.value})}><option value="claude-sonnet-5-5">Economy: Claude Sonnet, about 40% cheaper per design</option><option value="claude-opus-5-5">Best: Claude Opus, most careful reading of the plan</option></select></label>
         <div className="form-foot">${msg && html`<span className="sub">${msg}</span>`}<button className="btn primary" disabled=${busy} onClick=${save}>${busy ? 'Saving…' : 'Save rates'}</button></div></div>` : html`<p className="sub">${msg || 'Loading…'}</p>`}`}
   </div>`;
 }
@@ -3672,7 +3673,7 @@ function OrderVersion({v, o, erp, first, share, retry, busy}){
   return html`<div className="panel" style=${{borderTopColor:v.status === 'failed' ? 'var(--red)' : 'var(--ink)'}}>
     <div className="inline" style=${{justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
       <h3 style=${{margin:0}}>V${v.version} <span className=${'pill ' + (v.status === 'ready' ? 'good' : v.status === 'failed' ? 'crit' : v.status === 'needs_key' ? 'warn' : '')}>${live ? html`<i className="dot-live"></i>` : null}${live && v.step ? v.step : VSTATUS[v.status] || v.status}</span></h3>
-      <span className="sub">${uname(v.by)} · ${fmtDT(v.at)}${v.costUsd ? ` · AI cost about $${v.costUsd.toFixed(2)}` : ''}</span>
+      <span className="sub">${uname(v.by)} · ${fmtDT(v.at)}${v.costUsd ? ` · AI cost about $${v.costUsd.toFixed(2)} (₹${Math.round(v.costUsd * 86)})${v.tokens?.model ? ', ' + (v.tokens.model.includes('sonnet') ? 'Sonnet' : 'Opus') : ''}${v.turns ? `, ${v.turns} steps` : ''}` : ''}</span>
     </div>
     ${v.request && html`<p className="sub" style=${{marginTop:8}}><b>Asked:</b> ${v.request}</p>`}
     ${live && html`<p className="hint" style=${{marginTop:8,marginBottom:0}}>${v.status === 'queued' ? 'Waiting for the designer.' : `The designer is reading the plan, dividing the walls by the house rules and checking every drawing${since ? ` (${since} min so far)` : ''}. This usually takes 5 to 15 minutes. You can close this; the order list shows when it is ready.`}</p>`}

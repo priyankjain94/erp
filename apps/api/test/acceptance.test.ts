@@ -1122,8 +1122,10 @@ test('31. orders: floor plan → fixed order code, lead, Claude designer drives 
   const other = await login('9811177099');
   assert.equal((await api('GET', `/api/v1/orders/${made.code}`, undefined, other)).status, 403);
   // V2: a change request; the designer gets the previous job
-  script.push(b => { assert.ok(b.messages[0].content.some((x: any) => x.type === 'text' && /Requested change: Make the locker cabinet glass/.test(x.text) && /"m":31/.test(x.text))); const j = JSON.parse(JSON.stringify(good)); j.rooms[0].finish = 'greige'; return reply(use('run_proposal', { job: j })); },
-    () => reply(use('finish', { summary: 'Finish changed to greige.', walls: [], questions: [] })));
+  script.push(b => { assert.ok(b.messages[0].content.some((x: any) => x.type === 'text' && /Requested change: Make the locker cabinet glass/.test(x.text) && /"m":31/.test(x.text))); return reply(use('run_proposal', { edits: [{ path: 'rooms.0.finish', value: 'greige' }] })); },
+    b => { assert.match(b.messages.at(-1).content[0].content[0].text, /ACCEPTED/); return reply(use('view_all_pages', {})); },
+    b => { assert.ok(b.messages.at(-1).content[0].content.some((x: any) => x.type === 'image'), 'contact sheet'); return reply(use('finish', { summary: 'Finish changed to greige.', walls: [], questions: [] })); },
+    );
   assert.equal((await api('POST', `/api/v1/orders/${made.code}/versions`, { request: '' }, T.owner)).status, 400);
   const v2 = await api('POST', `/api/v1/orders/${made.code}/versions`, { request: 'Make the locker cabinet glass and use greige' }, T.owner);
   assert.equal(v2.version, 2);
@@ -1131,6 +1133,8 @@ test('31. orders: floor plan → fixed order code, lead, Claude designer drives 
   const both = (await api('GET', `/api/v1/orders/${made.code}`, undefined, T.owner)).order.versions;
   assert.deepEqual(both.map((v: any) => [v.version, v.status]), [[2, 'ready'], [1, 'ready']], 'V1 kept, V2 added');
   assert.notEqual(both[0].files.pdf.split('?')[0], both[1].files.pdf.split('?')[0]);
+  assert.equal((await q1(`select v.job->'rooms'->0->>'finish' f from order_versions v join orders o on o.id = v.order_id where o.code = $1 and v.version = 2`, [made.code])).f, 'greige', 'edits applied to the previous job');
+  assert.equal(both[0].tokens.model, 'claude-sonnet-5-5');
   // a failed design can be started again
   script.push(() => ({ ...reply({ type: 'text', text: 'hmm' }), stop_reason: 'end_turn' }), () => ({ ...reply({ type: 'text', text: '?' }), stop_reason: 'end_turn' }), () => ({ ...reply({ type: 'text', text: '?' }), stop_reason: 'end_turn' }), () => ({ ...reply({ type: 'text', text: '?' }), stop_reason: 'end_turn' }), () => ({ ...reply({ type: 'text', text: '?' }), stop_reason: 'end_turn' }));
   await api('POST', `/api/v1/orders/${made.code}/versions`, { request: 'Try again with a mirror' }, T.owner);

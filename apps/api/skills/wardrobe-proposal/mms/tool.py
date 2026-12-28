@@ -69,6 +69,19 @@ def lines(pdf, x0, y0, x1, y1):
                 seg.append([round(a.x, 1), round(a.y, 1), round(b.x, 1), round(b.y, 1)])
     seg = sorted({tuple(s) for s in seg}, key=lambda s: -math.hypot(s[2] - s[0], s[3] - s[1]))[:300]
     print(json.dumps(dict(count=len(seg), segments=seg)))
+def sheet(folder, out, width=1560):
+    from PIL import Image, ImageDraw, ImageFont
+    files = sorted([f for f in os.listdir(folder) if f.startswith('out-') and f.endswith('.png')], key=lambda f: int(f[4:-4]))
+    ims = [Image.open(os.path.join(folder, f)).convert('RGB') for f in files]
+    n = len(ims); cols = 2 if n <= 4 else 3 if n <= 9 else 4; rows = -(-n // cols)
+    cw = width // cols; ch = int(cw * ims[0].height / ims[0].width)
+    S = Image.new('RGB', (cw * cols, ch * rows), 'white'); d = ImageDraw.Draw(S)
+    try: f = ImageFont.truetype(os.path.join(os.path.dirname(__file__), '..', 'assets', 'Inter_500Medium.ttf'), 22)
+    except Exception: f = ImageFont.load_default()
+    for i, im in enumerate(ims):
+        x, y = (i % cols) * cw, (i // cols) * ch; S.paste(im.resize((cw - 6, ch - 6), Image.LANCZOS), (x + 3, y + 3))
+        d.rectangle([x + 3, y + 3, x + 40, y + 32], fill=(244, 0, 9)); d.text((x + 8, y + 5), str(i + 1), fill='white', font=f)
+    S.save(out); print(json.dumps(dict(pages=n, size=list(S.size))))
 def render(pdf, out, dpi=60):
     import pymupdf as fitz
     os.makedirs(out, exist_ok=True); d = fitz.open(pdf)
@@ -80,4 +93,5 @@ if __name__ == '__main__':
     elif cmd == 'view': view(a[0], *map(float, a[1:5]), a[5], *(map(float, a[6:8])))
     elif cmd == 'lines': lines(a[0], *map(float, a[1:5]))
     elif cmd == 'render': render(a[0], a[1], *(a[2:3]))
+    elif cmd == 'sheet': sheet(a[0], a[1])
     else: raise SystemExit('unknown command ' + cmd)
