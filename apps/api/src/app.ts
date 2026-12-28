@@ -17,6 +17,7 @@ import { opsRoutes } from './modules/ops.js';
 import { taskRoutes } from './modules/tasks.js';
 import { scopeRoutes } from './modules/scope.js';
 import { workflowRoutes } from './modules/workflow.js';
+import { engine } from './proposals/engine.js';
 
 export function buildApp() {
   const r = new Router();
@@ -24,7 +25,7 @@ export function buildApp() {
     // dbMs = one round trip to the database; it should be under 10 ms when the app and database are in the same region
     const t = [] as number[];
     for (let i = 0; i < 3; i++) { const s = performance.now(); await db.query('select 1'); t.push(Math.round(performance.now() - s)); }
-    return { ok: true, time: new Date().toISOString(), version: '1.18.0', dbMs: Math.min(...t), dbMsFirst: t[0] };
+    return { ok: true, time: new Date().toISOString(), version: '1.18.1', dbMs: Math.min(...t), dbMsFirst: t[0], engine };
   });
 
   // Meta webhooks: GET handshake + signed POSTs. Always answer 200 quickly; processing happens in jobs.
