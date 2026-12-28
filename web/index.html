@@ -3614,7 +3614,8 @@ function OrderDrawer({code, erp, ui, call, toast, close}){
   const load = async () => { try { const r = await API.call('GET', `/orders/${encodeURIComponent(code)}`); setO(r.order); setErr('');
     const s2 = r.order.versions.map(v => v.version + v.status).join(); if (sig.current && sig.current !== s2) ui.refresh(); sig.current = s2; } catch(e){ setErr(e.message); } };
   useEffect(() => { load(); }, [code]);
-  const live = o && o.versions.some(v => ['queued','running'].includes(v.status));
+  const live = o && o.versions.some(v => ['queued','running'].includes(v.status) || Object.values(v.extras || {}).includes('running'));
+  const generate = async (v, what) => { try { const r = await API.call('POST', `/orders/${encodeURIComponent(code)}/versions/${v.version}/generate`, {what}); setO(r.order); } catch(e){ toast(e.message, 'err'); } };
   useEffect(() => { if (!live) return; const t = setInterval(load, 5000); return () => clearInterval(t); }, [live, code]);
   useEffect(() => { const k = e => e.key === 'Escape' && close(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
   const newVersion = async (retry) => { setBusy(true); const r = await call('POST', `/orders/${encodeURIComponent(code)}/versions`, retry ? {retry:true} : {request:req}, res => retry ? 'Started again.' : `V${res.version} is being designed.`); setBusy(false); if (r) { setReq(''); load(); } };
@@ -3648,7 +3649,7 @@ function OrderDrawer({code, erp, ui, call, toast, close}){
         ${o && html`<div className="details" style=${{display:'grid',gap:14}}>
           ${!o.engine.key && html`<div className="panel" style=${{borderTopColor:'var(--red)'}}><h3>Claude API key needed</h3><p className="hint" style=${{marginBottom:0}}>The designer needs a Claude API key on the server. The owner adds <b>ANTHROPIC_API_KEY</b> in Hostinger → Websites → erp.makemyspace.in → Node.js → Environment variables, and saves. The app restarts and this order starts by itself.</p></div>`}
           ${o.engine.key && o.engine.state !== 'ready' && html`<div className="panel"><h3>Design engine starting</h3><p className="hint" style=${{marginBottom:0}}>The server is setting up the drawing tools (${o.engine.state}${o.engine.note ? ': ' + o.engine.note : ''}). The order waits and starts when it is ready.</p></div>`}
-          ${o.versions.map((v, i) => html`<${OrderVersion} key=${v.id} v=${v} o=${o} erp=${erp} first=${i === 0} share=${share} retry=${() => newVersion(true)} busy=${busy}/>`)}
+          ${o.versions.map((v, i) => html`<${OrderVersion} key=${v.id} v=${v} o=${o} erp=${erp} first=${i === 0} share=${share} retry=${() => newVersion(true)} busy=${busy} generate=${generate}/>`)}
           ${latest && !live && latest.status === 'ready' && html`<div className="panel">
             <h3>Ask for V${latest.version + 1}</h3><p className="hint">Write what should change. The designer starts from V${latest.version}; V${latest.version} stays as it is.</p>
             <textarea rows="3" style=${{width:'100%',font:'inherit',padding:10}} value=${req} onInput=${e => setReq(e.target.value)} placeholder="e.g. Client wants a dressing unit on wall B, locker in the master, light oak instead of walnut"></textarea>
@@ -3666,7 +3667,12 @@ function OrderDrawer({code, erp, ui, call, toast, close}){
       </div>
     </aside></div>`;
 }
-function OrderVersion({v, o, erp, first, share, retry, busy}){
+function ExtraBtn({v, what, label, generate}){
+  const st = (v.extras || {})[what] || '';
+  if (st === 'running') return html`<span className="btn small" aria-disabled="true" style=${{opacity:.7}}><i className="dot-live"></i>${what === 'dxf' ? 'Making DXF…' : 'Making sheet + layouts (1–3 min)…'}</span>`;
+  return html`<button className="btn small" title=${st.startsWith('failed') ? st : ''} onClick=${() => generate(v, what)}>${st.startsWith('failed') ? 'Retry: ' + label.replace('Generate ', '') : label}</button>`;
+}
+function OrderVersion({v, o, erp, first, share, retry, busy, generate}){
   const [open, setOpen] = useState(first), [lines, setLines] = useState(false);
   const live = ['queued','running'].includes(v.status);
   const since = v.started ? Math.max(0, Math.round((Date.now() - v.started) / 60000)) : 0;
@@ -3682,9 +3688,9 @@ function OrderVersion({v, o, erp, first, share, retry, busy}){
     ${v.status === 'ready' && html`<${React.Fragment}>
       <div className="inline" style=${{gap:8,flexWrap:'wrap',marginTop:10}}>
         ${v.files.pdf && html`<a className="btn primary small" href=${v.files.pdf} target="_blank" rel="noopener">Proposal PDF</a>`}
-        ${v.files.dxf && html`<a className="btn small" href=${v.files.dxf}>DXF (AutoCAD)</a>`}
-        ${v.files.xlsx && html`<a className="btn small" href=${v.files.xlsx}>Material sheet</a>`}
-        ${v.files.layouts && html`<a className="btn small" href=${v.files.layouts} target="_blank" rel="noopener">Cutting layouts</a>`}
+        ${v.files.dxf ? html`<a className="btn small" href=${v.files.dxf}>DXF (AutoCAD)</a>` : html`<${ExtraBtn} v=${v} what="dxf" label="Generate DXF" generate=${generate}/>`}
+        ${can(erp, 'money') && (v.files.xlsx ? html`<a className="btn small" href=${v.files.xlsx}>Material sheet</a>` : html`<${ExtraBtn} v=${v} what="materials" label="Generate material sheet" generate=${generate}/>`)}
+        ${v.files.layouts ? html`<a className="btn small" href=${v.files.layouts} target="_blank" rel="noopener">Cutting layouts</a>` : html`<${ExtraBtn} v=${v} what="materials" label="Generate cutting layouts" generate=${generate}/>`}
         ${v.files.pdf && html`<button className="btn small" onClick=${() => share(v)}>Share with client</button>`}
         <button className="linkbtn" style=${{marginTop:0}} onClick=${() => setOpen(!open)}>${open ? 'Less' : 'Details'}</button>
       </div>

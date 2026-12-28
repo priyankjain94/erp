@@ -29,7 +29,7 @@ export function buildApp() {
             await db.query('select 1');
             t.push(Math.round(performance.now() - s));
         }
-        return { ok: true, time: new Date().toISOString(), version: '1.20.0', dbMs: Math.min(...t), dbMsFirst: t[0], engine };
+        return { ok: true, time: new Date().toISOString(), version: '1.21.0', dbMs: Math.min(...t), dbMsFirst: t[0], engine };
     });
     // Meta webhooks: GET handshake + signed POSTs. Always answer 200 quickly; processing happens in jobs.
     r.get('/api/v1/webhooks/whatsapp', ctx => {
