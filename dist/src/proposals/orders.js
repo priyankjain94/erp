@@ -19,7 +19,8 @@ export const COMPANY = 'Make My Space';
 const WORK = () => path.resolve(config.PROPOSAL_WORK_DIR || path.join(os.homedir(), '.mms-work'));
 const ms = (d) => d ? new Date(d).getTime() : null;
 export const RATES_DEFAULT = { wardrobe: 1650, loft: 1200, glass: 350, gstPct: 18, board18: 200, board8: 120 };
-export async function proposalRates(q = db) { return { ...RATES_DEFAULT, ...((await one(q, `select value from settings where key = 'proposal_rates'`))?.value || {}) }; }
+export const MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5'];
+export async function proposalRates(q = db) { return { ...RATES_DEFAULT, model: config.PROPOSAL_MODEL, ...((await one(q, `select value from settings where key = 'proposal_rates'`))?.value || {}) }; }
 const seeAll = (p) => p.perms.has('admin') || p.perms.has('ops');
 const canCreate = (p) => ['crm', 'projects', 'edit', 'ops', 'admin'].some(k => p.perms.has(k));
 const ev = (q, orderId, text, by) => q.query('insert into order_events(order_id, text, by_id) values ($1,$2,$3)', [orderId, text, by || null]);
@@ -130,7 +131,7 @@ async function designVersion(v) {
     const form = { ...o.form, client: o.client_name, city: o.city, address: o.address, board18: rates.board18, board8: rates.board8 };
     const outBase = path.join(dir, `${safeName(o.client_name)} wardrobe proposal V${v.version}`);
     const res = await designProposal({ dir, pagesDir, pages, outBase, form, company: COMPANY, logo: path.join(SKILL_DIR, 'assets/mms_logo.png'),
-        previous: prev ? { job: prev.job, summary: prev.summary, version: prev.version } : null, change: v.request, onStep: s => setStep(v.id, s) });
+        previous: prev ? { job: prev.job, summary: prev.summary, version: prev.version } : null, change: v.request, onStep: s => setStep(v.id, s), model: rates.model });
     // 3. materials (panels, cutting sheets, panel cost) — best effort
     await setStep(v.id, 'Working out materials');
     const job = res.job; // as the designer wrote it (rooms point at plan pages, not server paths)
@@ -172,7 +173,7 @@ async function designVersion(v) {
                 await q.query(`update leads set stage = 'proposal', stage_changed_at = now() where id = $1`, [o.lead_id]);
         }
         await q.query(`update order_versions set status = 'ready', step = '', job = $2, summary = $3, walls = $4, questions = $5, pdf_ref = $6, dxf_ref = $7, xlsx_ref = $8, layouts_ref = $9,
-                   quote_id = $10, quote = $11, panel_cost = $12, turns = $13, tokens = $14, cost_usd = $15, finished_at = now() where id = $1`, [v.id, JSON.stringify(job), res.summary, JSON.stringify(res.walls), JSON.stringify(res.questions), pdfRef, dxfRef, xlsxRef, layoutsRef, quoteId, JSON.stringify(quote), panelCost, res.turns, JSON.stringify(res.tokens), res.costUsd]);
+                   quote_id = $10, quote = $11, panel_cost = $12, turns = $13, tokens = $14, cost_usd = $15, finished_at = now() where id = $1`, [v.id, JSON.stringify(job), res.summary, JSON.stringify(res.walls), JSON.stringify(res.questions), pdfRef, dxfRef, xlsxRef, layoutsRef, quoteId, JSON.stringify(quote), panelCost, res.turns, JSON.stringify({ ...res.tokens, model: rates.model }), res.costUsd]);
         await q.query(`update orders set status = 'ready', current_version = greatest(current_version, $2), updated_at = now() where id = $1`, [o.id, v.version]);
         await ev(q, o.id, `Proposal V${v.version} ready: ${res.pages} pages, quotation ₹${Math.round(quote.total).toLocaleString('en-IN')} incl. GST`);
         const to = v.created_by || o.created_by;
@@ -206,7 +207,7 @@ function versionOut(v, o, p) {
     return { id: Number(v.id), version: v.version, status: v.status, step: v.step, request: v.request, summary: v.summary, walls: v.walls, questions: v.questions, error: v.error,
         files: { pdf: FILE(v.pdf_ref, `${base} proposal.pdf`), dxf: FILE(v.dxf_ref, `${base}.dxf`), xlsx: p.perms.has('money') ? FILE(v.xlsx_ref, `${base} materials.xlsx`) : null, layouts: FILE(v.layouts_ref, `${base} cutting layouts.pdf`) },
         quote: p.perms.has('money') ? v.quote : null, quoteId: v.quote_id, panelCost: p.perms.has('admin') && v.panel_cost !== null ? Number(v.panel_cost) : null,
-        costUsd: p.perms.has('admin') ? Number(v.cost_usd) : null, turns: v.turns, by: v.created_by, at: ms(v.created_at), started: ms(v.started_at), finished: ms(v.finished_at) };
+        costUsd: p.perms.has('admin') ? Number(v.cost_usd) : null, tokens: p.perms.has('admin') ? v.tokens : null, turns: v.turns, by: v.created_by, at: ms(v.created_at), started: ms(v.started_at), finished: ms(v.finished_at) };
 }
 /** Short list for the app state (Orders screen). */
 export async function loadOrders(q, p) {
@@ -345,7 +346,7 @@ export function orderRoutes(r) {
     r.get('/api/v1/settings/proposal-rates', staff(), async () => ({ rates: await proposalRates() }));
     r.put('/api/v1/settings/proposal-rates', staff('admin'), async (ctx) => {
         const n = z.coerce.number().min(0).max(1e6);
-        const b = parse(z.object({ wardrobe: n, loft: n, glass: n, gstPct: z.coerce.number().min(0).max(28), board18: n, board8: n }).partial(), ctx.body);
+        const b = parse(z.object({ wardrobe: n, loft: n, glass: n, gstPct: z.coerce.number().min(0).max(28), board18: n, board8: n, model: z.enum(MODELS) }).partial(), ctx.body);
         const rates = { ...(await proposalRates()), ...b };
         await db.query(`insert into settings(key, value) values ('proposal_rates', $1) on conflict (key) do update set value = excluded.value`, [JSON.stringify(rates)]);
         await audit(db, userOf(ctx), 'settings', 'Proposal rates changed', 'settings', 'proposal_rates', rates);

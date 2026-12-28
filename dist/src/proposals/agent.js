@@ -13,12 +13,12 @@ function systemPrompt(inp) {
 How this differs from the skill text (the skill was written for a shell; here you have tools):
 - The plan is already prepared. Page N of the plan is a 130 dpi image; all pixel values (crop, at, masks, redraw, island px) are px on that image from the top left, exactly as the skill says. Use view_plan to zoom with a labelled grid and plan_lines (PDF plans only) to read exact wall line positions. The first message lists every text on the plan with its box.
 - In each room write "page": N instead of "pdf"; the server fills the path. Do not write "logo" or "company"; the server sets them (${inp.company}).
-- Step 5: call run_proposal with the whole job object. It answers REJECTED with reasons, or the page count and a line per wall. On REJECTED change the design, never the limits.
-- Step 6: after it is accepted, look at every page with view_output (page 1 is the cover). Check: old wardrobes fully masked, nothing of the room erased, labels clear, handles on the opening side, shutters clear doors. Fix and run again when needed. Each run replaces the previous output of this version, so the last accepted run is what the client gets.
+- Step 5: call run_proposal with the whole job object the first time. To change it afterwards, send only edits: run_proposal with "edits": [{"path": "rooms.0.runs.1.cabs", "value": [...]}] (dot paths, numbers index lists); the server applies them to your last job. It answers REJECTED with reasons, or the page count and a line per wall. On REJECTED change the design, never the limits.
+- Step 6: after it is accepted, call view_all_pages once: one small image of every page. Then open with view_output only the room plan pages (and any page that looks wrong): check old wardrobes fully masked, nothing of the room erased, shutters clear doors. Elevations are drawn by the script from the job, so do not open them one by one. Fix and run again when needed. Each run replaces the previous output of this version, so the last accepted run is what the client gets.
 - Step 7: instead of a chat reply, call finish once, at the end, with the summary, the wall table and numbered questions. Mention sizes you scaled from the plan, door clashes, and heights above catalogue limits, and that site measurement is needed before cutting.
 - Step 8 (materials) is run by the server after you finish. Do not try to run it.
 - Keep the cover message short, warm and true, in the client's first name, for ${inp.company}. headline is 3 short lines.
-- Work efficiently: zoom only where you need precision, and do not view the same area twice without a reason.
+- Work efficiently, every token is paid for: zoom only where you need precision, never view the same area twice without a reason, and keep any text between tool calls to one short line (no long reasoning, no restating the job).
 
 === SKILL: wardrobe-proposal ===
 ${skill}
@@ -34,9 +34,12 @@ const TOOLS = [
         input_schema: { type: 'object', properties: { page: { type: 'integer' }, box: { type: 'array', items: { type: 'number' }, minItems: 4, maxItems: 4, description: '[x0,y0,x1,y1] in plan px' }, grid: { type: 'number', description: 'grid step in px (optional)' } }, required: ['page', 'box'] } },
     { name: 'plan_lines', description: 'Exact straight vector line segments [x0,y0,x1,y1] in plan px inside a box, longest first. PDF plans only.',
         input_schema: { type: 'object', properties: { page: { type: 'integer' }, box: { type: 'array', items: { type: 'number' }, minItems: 4, maxItems: 4 } }, required: ['page', 'box'] } },
-    { name: 'run_proposal', description: 'Validate the job by the house rules and draw the proposal PDF and DXF. Returns REJECTED with reasons, or the result.',
-        input_schema: { type: 'object', properties: { job: { type: 'object', description: 'the whole job file; rooms use "page" instead of "pdf"' } }, required: ['job'] } },
-    { name: 'view_output', description: 'See one page of the last accepted proposal PDF (page 1 = cover).',
+    { name: 'run_proposal', description: 'Validate the job by the house rules and draw the proposal PDF and DXF. Returns REJECTED with reasons, or the result. Send the whole job once; later send only edits.',
+        input_schema: { type: 'object', properties: { job: { type: 'object', description: 'the whole job file; rooms use "page" instead of "pdf"' },
+                edits: { type: 'array', description: 'changes to your last job: [{path: "rooms.0.runs.1.cabs", value: ...}]; value null deletes the key', items: { type: 'object', properties: { path: { type: 'string' }, value: {} }, required: ['path'] } } } } },
+    { name: 'view_all_pages', description: 'One small image with every page of the last accepted proposal, numbered. Use it once to spot problems.',
+        input_schema: { type: 'object', properties: {} } },
+    { name: 'view_output', description: 'See one page of the last accepted proposal PDF (page 1 = cover) at readable size.',
         input_schema: { type: 'object', properties: { page: { type: 'integer' } }, required: ['page'] } },
     { name: 'finish', description: 'Finish: the proposal is drawn and checked. Call once, last.',
         input_schema: { type: 'object', properties: {
@@ -45,8 +48,8 @@ const TOOLS = [
                 questions: { type: 'array', items: { type: 'string' } }
             }, required: ['summary', 'walls', 'questions'] } }
 ];
-async function callClaude(system, messages) {
-    const body = JSON.stringify({ model: config.PROPOSAL_MODEL, max_tokens: 16000, system, tools: TOOLS, messages });
+async function callClaude(model, system, messages) {
+    const body = JSON.stringify({ model, max_tokens: 12000, system, tools: TOOLS, messages });
     for (let attempt = 0;; attempt++) {
         let res;
         try {
@@ -80,6 +83,7 @@ async function callClaude(system, messages) {
 const img = (file) => ({ type: 'image', source: { type: 'base64', media_type: 'image/png', data: fs.readFileSync(file).toString('base64') } });
 const txt = (text) => ({ type: 'text', text });
 export async function designProposal(inp) {
+    const modelId = inp.model || config.PROPOSAL_MODEL;
     const tmp = path.join(inp.dir, 'tmp');
     fs.mkdirSync(tmp, { recursive: true });
     const step = async (s) => { try {
@@ -90,6 +94,7 @@ export async function designProposal(inp) {
     let accepted = null;
     let finished = null;
     let viewN = 0;
+    let lastJob = inp.previous?.job ? JSON.parse(JSON.stringify(inp.previous.job)) : null;
     const resolveJob = (job) => {
         const j = JSON.parse(JSON.stringify(job || {}));
         if (!Array.isArray(j.rooms) || !j.rooms.length)
@@ -111,7 +116,7 @@ export async function designProposal(inp) {
                 return `No page ${a.page}. Pages: ${inp.pages.map(x => x.page).join(', ')}`;
             const out = path.join(tmp, `view-${++viewN}.png`);
             const b = a.box || [0, 0, p.w, p.h];
-            const r = await py('mms/tool.py', ['view', path.join(inp.pagesDir, `page-${p.page}.png`), ...b.map(String), out, '1400', String(a.grid || 0)], { cwd: inp.dir, tmp });
+            const r = await py('mms/tool.py', ['view', path.join(inp.pagesDir, `page-${p.page}.png`), ...b.map(String), out, '1200', String(a.grid || 0)], { cwd: inp.dir, tmp });
             if (r.code !== 0)
                 return 'view failed: ' + r.err.slice(-300);
             return [txt(r.out.trim()), img(out)];
@@ -126,9 +131,36 @@ export async function designProposal(inp) {
             return r.code === 0 ? r.out.trim().slice(0, 12000) : 'lines failed: ' + r.err.slice(-300);
         },
         async run_proposal(a) {
+            let src = a.job;
+            if (!src && Array.isArray(a.edits)) {
+                if (!lastJob)
+                    return 'REJECTED\nThere is no earlier job to edit: send the whole job.';
+                src = JSON.parse(JSON.stringify(lastJob));
+                for (const e of a.edits) {
+                    const keys = String(e.path || '').split('.').filter(Boolean);
+                    if (!keys.length)
+                        return `REJECTED\nEmpty edit path.`;
+                    let o = src;
+                    for (const k of keys.slice(0, -1)) {
+                        if (o?.[k] === undefined)
+                            return `REJECTED\nEdit path ${e.path}: ${k} does not exist.`;
+                        o = o[k];
+                    }
+                    const last = keys[keys.length - 1];
+                    if (e.value === null && !Array.isArray(o))
+                        delete o[last];
+                    else if (e.value === null)
+                        o.splice(Number(last), 1);
+                    else
+                        o[last] = e.value;
+                }
+            }
+            if (!src)
+                return 'REJECTED\nSend job (the whole job) or edits.';
+            lastJob = JSON.parse(JSON.stringify(src));
             let job;
             try {
-                job = resolveJob(a.job);
+                job = resolveJob(src);
             }
             catch (e) {
                 return 'REJECTED\n' + e.message;
@@ -150,11 +182,18 @@ export async function designProposal(inp) {
                 fs.renameSync(tryBase + e, inp.outBase + e);
             fs.writeFileSync(path.join(inp.dir, 'job.accepted.json'), JSON.stringify(job, null, 1));
             fs.rmSync(path.join(inp.dir, 'out'), { recursive: true, force: true });
-            const rr = await py('mms/tool.py', ['render', inp.outBase + '.pdf', path.join(inp.dir, 'out'), '75'], { cwd: inp.dir, tmp });
+            const rr = await py('mms/tool.py', ['render', inp.outBase + '.pdf', path.join(inp.dir, 'out'), '62'], { cwd: inp.dir, tmp });
             const pages = rr.code === 0 ? JSON.parse(rr.out.trim()).pages : 0;
-            accepted = { job: { ...a.job }, pages };
+            accepted = { job: JSON.parse(JSON.stringify(src)), pages };
             await step('Checking the drawings');
-            return `ACCEPTED. ${pages} pages (page 1 is the cover). Script output:\n${out.slice(-2500)}\nNow check every page with view_output.`;
+            return `ACCEPTED. ${pages} pages (page 1 is the cover). Script output:\n${out.slice(-2500)}\nNow call view_all_pages, then open only the room plan pages with view_output.`;
+        },
+        async view_all_pages() {
+            if (!accepted)
+                return 'Nothing drawn yet: run_proposal first.';
+            const out = path.join(tmp, `sheet-${++viewN}.png`);
+            const r = await py('mms/tool.py', ['sheet', path.join(inp.dir, 'out'), out], { cwd: inp.dir, tmp });
+            return r.code === 0 ? [txt(`All ${accepted.pages} pages, numbered in reading order.`), img(out)] : 'sheet failed: ' + r.err.slice(-300);
         },
         async view_output(a) {
             if (!accepted)
@@ -192,7 +231,7 @@ Previous job: ${JSON.stringify(inp.previous.job)}`));
         intro.push(txt(`Plan page ${p.page}: ${p.w} x ${p.h} px at 130 dpi, ${p.vector ? 'vector PDF' : 'image (photo/scan): pixel positions are image pixels'}.` +
             (texts.length ? ` Texts [text, x0, y0, x1, y1]:\n${JSON.stringify(texts.slice(0, 400))}` : '')));
         const out = path.join(tmp, `overview-${p.page}.png`);
-        const r = await py('mms/tool.py', ['view', path.join(inp.pagesDir, `page-${p.page}.png`), '0', '0', String(p.w), String(p.h), out, '1500', '0'], { cwd: inp.dir, tmp });
+        const r = await py('mms/tool.py', ['view', path.join(inp.pagesDir, `page-${p.page}.png`), '0', '0', String(p.w), String(p.h), out, '1400', '0'], { cwd: inp.dir, tmp });
         if (r.code === 0)
             intro.push(img(out));
     }
@@ -211,7 +250,7 @@ Previous job: ${JSON.stringify(inp.previous.job)}`));
                 delete b.cache_control;
         const last = messages[messages.length - 1].content;
         last[last.length - 1].cache_control = { type: 'ephemeral' };
-        const res = await callClaude(system, messages);
+        const res = await callClaude(modelId, system, messages);
         const u = res.usage || {};
         tokens.input += u.input_tokens || 0;
         tokens.output += u.output_tokens || 0;
@@ -244,7 +283,7 @@ Previous job: ${JSON.stringify(inp.previous.job)}`));
         }
         messages.push({ role: 'user', content: results });
     }
-    const model = config.PROPOSAL_MODEL.includes('haiku') ? 'haiku' : config.PROPOSAL_MODEL.includes('sonnet') ? 'sonnet' : 'opus';
+    const model = modelId.includes('haiku') ? 'haiku' : modelId.includes('sonnet') ? 'sonnet' : 'opus';
     const [pi, po] = PRICE[model];
     const costUsd = (tokens.input * pi + tokens.cache_write * pi * 1.25 + tokens.cache_read * pi * 0.1 + tokens.output * po) / 1e6;
     log.info('proposal designed', inp.outBase, turns, 'turns', JSON.stringify(tokens), '$' + costUsd.toFixed(2));
