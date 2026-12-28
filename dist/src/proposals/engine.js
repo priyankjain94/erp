@@ -7,6 +7,7 @@ import { log } from '../core/util.js';
    On start the server finds python3, installs the few libraries the scripts need into a local folder (once), and reports what it found on /api/health. */
 export const PY_LIBS = ['reportlab', 'ezdxf', 'pymupdf', 'openpyxl', 'pillow'];
 export const PY_DIR = path.resolve(process.env.PROPOSAL_PY_DIR || path.join(os.homedir(), '.mms-py'));
+export const PY_HOME = path.resolve(process.env.PROPOSAL_PY_HOME || path.join(os.homedir(), '.mms-python'));
 export const engine = { state: 'checking' };
 let pyBin = '';
 export function run(cmd, args, opts = {}) {
@@ -25,23 +26,55 @@ export const pythonEnv = () => ({ PYTHONPATH: PY_DIR, PYTHONNOUSERSITE: '1' });
 export const python = () => pyBin;
 export async function startEngine() {
     try {
-        for (const b of [process.env.PROPOSAL_PYTHON || '', 'python3.12', 'python3.11', 'python3.13', 'python3.10', 'python3']) {
-            if (!b)
-                continue;
-            const v = await run(b, ['-c', 'import sys;print("%d.%d.%d"%sys.version_info[:3])'], { timeoutMs: 8000 });
-            const [ma, mi] = v.out.trim().split('.').map(Number);
-            if (v.code === 0 && (ma > 3 || (ma === 3 && mi >= 9))) {
-                pyBin = b;
-                engine.python = v.out.trim();
-                break;
-            }
-        }
+        engine.arch = os.arch();
+        engine.glibc = (await run('sh', ['-c', 'ldd --version 2>&1 | head -1'], { timeoutMs: 5000 })).out.trim().split(' ').pop();
         engine.pdftocairo = await has('pdftocairo');
         engine.gpp = await has('g++');
-        if (!pyBin) {
-            engine.state = 'missing';
-            engine.note = 'python3 (3.9 or newer) not found on this server';
-            return;
+        const findPy = async () => {
+            for (const b of [process.env.PROPOSAL_PYTHON || '', path.join(PY_HOME, 'python/bin/python3'), 'python3.12', 'python3.11', 'python3.13', 'python3.10', 'python3']) {
+                if (!b)
+                    continue;
+                const v = await run(b, ['-c', 'import sys;print("%d.%d.%d"%sys.version_info[:3])'], { timeoutMs: 8000 });
+                const [ma, mi] = v.out.trim().split('.').map(Number);
+                if (v.code === 0 && (ma > 3 || (ma === 3 && mi >= 9))) {
+                    pyBin = b;
+                    engine.python = v.out.trim();
+                    return true;
+                }
+            }
+            return false;
+        };
+        if (!await findPy()) {
+            // No usable Python on the server: download a portable CPython build (python-build-standalone) into the home folder, once.
+            engine.state = 'installing';
+            engine.note = 'downloading Python';
+            const arch = os.arch() === 'arm64' ? 'aarch64' : 'x86_64';
+            let url = `https://github.com/astral-sh/python-build-standalone/releases/download/20241016/cpython-3.12.7+20241016-${arch}-unknown-linux-gnu-install_only.tar.gz`;
+            try {
+                const rel = await (await fetch('https://api.github.com/repos/astral-sh/python-build-standalone/releases/latest', { headers: { 'User-Agent': 'mms-erp' } })).json();
+                const re = new RegExp(`^cpython-3\\.12\\.\\d+\\+\\d+-${arch}-unknown-linux-gnu-install_only\\.tar\\.gz$`);
+                const asset = (rel.assets || []).find((a) => re.test(a.name));
+                if (asset)
+                    url = asset.browser_download_url;
+            }
+            catch { /* keep the known build */ }
+            fs.mkdirSync(PY_HOME, { recursive: true });
+            const tgz = path.join(PY_HOME, 'python.tar.gz');
+            const dl = await fetch(url);
+            if (!dl.ok) {
+                engine.state = 'missing';
+                engine.note = `Python download failed (${dl.status})`;
+                return;
+            }
+            fs.writeFileSync(tgz, Buffer.from(await dl.arrayBuffer()));
+            const x = await run('tar', ['-xzf', tgz, '-C', PY_HOME], { timeoutMs: 300000 });
+            fs.rmSync(tgz, { force: true });
+            if (x.code !== 0 || !await findPy()) {
+                engine.state = 'missing';
+                engine.note = 'portable Python did not start: ' + x.err.slice(-200);
+                return;
+            }
+            engine.note = undefined;
         }
         const check = () => run(pyBin, ['-c', 'import reportlab, ezdxf, pymupdf, openpyxl, PIL'], { env: pythonEnv(), timeoutMs: 60000 });
         if ((await check()).code === 0) {
