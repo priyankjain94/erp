@@ -643,6 +643,20 @@ td .inline{flex-wrap:nowrap;white-space:nowrap}
 .cmdk .res button[aria-selected="true"],.cmdk .res button:hover{background:var(--warm)}
 .cmdk .res .k{font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);min-width:64px}
 .mob-only{display:none!important}@media (max-width:860px){.mob-only{display:inline-grid!important}}
+.mk-modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mk-modes button{text-align:left;display:grid;gap:4px;padding:12px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink)}.mk-modes button.on{border-color:var(--ink);box-shadow:inset 0 -3px 0 var(--red)}.mk-modes b{font-weight:600;font-size:14px}.mk-modes span{font-size:12.5px;color:var(--muted);line-height:1.35}@media (max-width:560px){.mk-modes{grid-template-columns:1fr}}
+.marker{position:fixed;inset:0;z-index:55;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+.mk-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:14px 20px;background:var(--surface);border-bottom:2px solid var(--ink);flex-wrap:wrap}.mk-head h2{margin:4px 0 0;font-weight:300;font-size:22px}
+.mk-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px}
+.mk-plan{overflow:auto;background:#fff;position:relative;padding:4px}
+.mk-prompt{position:sticky;top:0;left:0;z-index:2;display:flex;align-items:center;gap:10px;background:var(--red);color:#fff;padding:10px 14px;font-weight:600;font-size:14px;margin:-4px -4px 4px}.mk-prompt b{width:22px;height:22px;display:grid;place-items:center;background:#fff;color:var(--red);flex:none}
+.mk-side{overflow:auto;border-left:1px solid var(--line);background:var(--surface);padding:16px 16px 0;display:flex;flex-direction:column}
+.mk-f{display:grid;gap:4px;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}.mk-f select,.mk-f input,.mk-room input,.mk-wall input{font:400 14px var(--f-body);letter-spacing:0;text-transform:none;color:var(--ink);border:1px solid var(--line-2);padding:8px 10px;background:var(--surface);min-width:0;width:100%}
+.mk-room{border:1px solid var(--line);border-top:2px solid var(--ink);padding:12px;margin-top:10px}.mk-2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.mk-wall{border-top:1px solid var(--line);padding:10px 0 4px}.mk-tag{width:24px;height:24px;display:grid;place-items:center;background:var(--red);color:#fff;font-size:12px;flex:none}
+.mk-wall .check{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:12.5px;text-transform:none;letter-spacing:0;font-weight:400;color:var(--ink)}.mk-wall .check input{width:16px;height:16px;padding:0;flex:none}
+.mk-warn{color:var(--red);font-size:12.5px;margin:6px 0 0}
+.mk-foot{position:sticky;bottom:0;background:var(--surface);border-top:2px solid var(--ink);margin:16px -16px 0;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto}
+@media (max-width:860px){.mk-body{grid-template-columns:minmax(0,1fr);grid-template-rows:52vh minmax(0,1fr)}.mk-side{border-left:0;border-top:2px solid var(--ink)}}
 .prod-steps{display:flex;gap:4px;flex-wrap:wrap}.prod-steps label{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line-2);padding:4px 8px;font-size:12px;cursor:pointer;background:var(--surface)}
 .prod-steps label.on{background:var(--ink);color:#fff;border-color:var(--ink)}.prod-steps input{display:none}
 </style>
@@ -3579,7 +3593,7 @@ function App(){
 }
 
 /* ---------- Orders: floor plan → wardrobe proposal + quotation, one fixed order code for the whole job ---------- */
-const ORDER_STATUS = {designing:['Designing', ''], ready:['Ready', 'good'], failed:['Needs attention', 'crit'], needs_key:['Waiting for API key', 'warn']};
+const ORDER_STATUS = {marking:['Walls to mark', 'warn'], designing:['Designing', ''], ready:['Ready', 'good'], failed:['Needs attention', 'crit'], needs_key:['Waiting for API key', 'warn']};
 const VSTATUS = {queued:'Waiting to start', running:'Designing', ready:'Ready', failed:'Failed', needs_key:'Waiting for the Claude API key'};
 const canOrder = erp => ['crm','projects','edit','ops','admin'].some(k => can(erp, k));
 const orderFromHash = () => { const x = location.hash.slice(1).split('/'); return x[0] === 'orders' && x[1] ? decodeURIComponent(x[1]) : null; };
@@ -3601,6 +3615,7 @@ function orderWhere(o){
   }
   if (o.status === 'ready') return [o.leadStage === 'won' ? 'Won · start project' : 'Proposal ready', o.leadStage === 'won' ? 'warn' : ''];
   if (o.status === 'failed') return ['Needs attention', 'crit'];
+  if (o.status === 'marking') return ['Mark the walls', 'warn'];
   return ['Designing', ''];
 }
 function Orders({erp, ui, openOrder}){
@@ -3645,20 +3660,23 @@ function ProposalRates(){
   </div>`;
 }
 function NewOrder({close, call, onMade, init}){
-  const [f, setF] = useState({client:'', phone:'', city:'Raipur', address:'', source:'walkin', ceiling:'', ceilingOther:'', rooms:'', finishes:'', notes:'', ...(init || {})});
+  const [f, setF] = useState({client:'', phone:'', city:'Raipur', address:'', source:'walkin', ceiling:'', ceilingOther:'', rooms:'', finishes:'', notes:'', mode:'mark', ...(init || {})});
   const [plan, setPlan] = useState(null), [busy, setBusy] = useState(false), [err, setErr] = useState('');
   const set = (k, v) => setF(x => ({...x, [k]:v}));
   const pick = async file => { setErr(''); setBusy(true); try { const sl = await uploadFile(file, {what:'the floor plan as a PDF, JPG or PNG'}); setPlan({ref:sl.ref, name:file.name}); } catch(e){ setErr(e.message); } setBusy(false); };
   const ok = plan && f.client.trim().length >= 2 && !busy;
   const submit = async e => { e.preventDefault(); if (!ok) return; setBusy(true); setErr('');
     const ceiling = f.ceiling === 'other' ? f.ceilingOther : f.ceiling;
-    const r = await call('POST', '/orders', {client:f.client.trim(), phone:f.phone, city:f.city, address:f.address, source:f.source, ceiling, rooms:f.rooms, finishes:f.finishes, notes:f.notes, planRef:plan.ref, planName:plan.name}, res => `Order ${res.code} created. The proposal is being designed.`);
-    setBusy(false); if (r) { close(); onMade(r.code); } };
+    const r = await call('POST', '/orders', {client:f.client.trim(), phone:f.phone, city:f.city, address:f.address, source:f.source, ceiling, rooms:f.rooms, finishes:f.finishes, notes:f.notes, mode:f.mode, planRef:plan.ref, planName:plan.name}, res => f.mode === 'mark' ? `Order ${res.code} created. Now mark the wardrobe walls.` : `Order ${res.code} created. The proposal is being designed.`);
+    setBusy(false); if (r) { close(); onMade(r.code, f.mode); } };
   return html`<div className="modal" role="dialog" aria-modal="true" aria-label="New order"><div className="scrim" onClick=${close}></div>
     <form className="sheet" onSubmit=${submit}>
       <header><h2>New order</h2><p>Upload the floor plan and fill what you know. The order code is fixed from now on; the wardrobe proposal with elevations, DXF and quotation follow by themselves.</p></header>
       <div className="form">
         <div className="full inline" style=${{gap:10,flexWrap:'wrap'}}><${FilePick} label=${plan ? 'Change floor plan' : 'Upload floor plan (PDF, JPG, PNG)'} busy=${busy && !plan} small=${false} onFile=${pick}/>${plan && html`<span className="sub"><${Icon} n="check" s=${14}/> ${plan.name}</span>`}</div>
+        <div className="full mk-modes" role="radiogroup" aria-label="How to design">
+          <button type="button" role="radio" aria-checked=${f.mode === 'mark'} className=${f.mode === 'mark' ? 'on' : ''} onClick=${() => set('mode', 'mark')}><b>Mark the walls yourself</b><span>Free. Click each wardrobe wall on the plan and type its length; about 2 minutes.</span></button>
+          <button type="button" role="radio" aria-checked=${f.mode === 'ai'} className=${f.mode === 'ai' ? 'on' : ''} onClick=${() => set('mode', 'ai')}><b>Auto-read with Claude</b><span>Uses AI credits (about ₹50 to ₹150). Reads the plan by itself in 5 to 15 minutes.</span></button></div>
         <label>Client name<input autoFocus value=${f.client} onInput=${e => set('client', e.target.value)} placeholder="e.g. Rohit Sharma"/></label>
         <label>Mobile (makes or finds the lead)<input inputMode="tel" value=${f.phone} onInput=${e => set('phone', e.target.value)} placeholder="10-digit number"/></label>
         <label>City<input value=${f.city} onInput=${e => set('city', e.target.value)}/></label>
@@ -3723,6 +3741,91 @@ function Production({erp, ui, ops}){
   </section>`;
 }
 
+/* ---------- mark the walls on the plan: code designs, draws and prices from this (no AI) ---------- */
+const CEILINGS = [['2700','9 ft (2700)'],['2900','9 ft 6 in (2900)'],['3050','10 ft (3050)'],['3200','10 ft 6 in (3200)'],['3350','11 ft (3350)'],['3505','11 ft 6 in (3505)']];
+const MSTYLES = [['balanced','Balanced: drawers, hanging, locker'],['hanging','More hanging'],['storage','More drawers and shelves']];
+const ROOM_NAMES = ['Master bedroom','Kids bedroom','Parents bedroom','Guest bedroom','Bedroom 2','Bedroom 3'];
+const ROOM_FINISH = {'Master bedroom':'walnut','Kids bedroom':'sage green','Parents bedroom':'light oak','Guest bedroom':'greige'};
+function WallMarker({code, client, close, done, toast}){
+  const [plan, setPlan] = useState(null), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const [pg, setPg] = useState(1), [scale, setScale] = useState(0), [rooms, setRooms] = useState([]), [ceiling, setCeiling] = useState('2700'), [ceilOther, setCeilOther] = useState('');
+  const [mode, setMode] = useState(null);   // {kind:'wall'|'mask', room, pts:[]}
+  const box = useRef(null), lenRefs = useRef({});
+  useEffect(() => { API.call('GET', `/orders/${encodeURIComponent(code)}/plan`).then(r => { setPlan(r);
+      const m = String(r.ceiling || '').match(/(\d{4})/); if (m) { if (CEILINGS.some(c => c[0] === m[1])) setCeiling(m[1]); else { setCeiling('other'); setCeilOther(m[1]); } }
+      if (r.marks) { setRooms(r.marks.rooms.map(x => ({...x, masks:x.masks || [], walls:x.walls.map(w => ({...w, length:String(w.length)}))}))); const c = String(r.marks.ceiling); if (CEILINGS.some(k => k[0] === c)) setCeiling(c); else { setCeiling('other'); setCeilOther(c); } }
+    }).catch(e => setErr(e.message)); }, [code]);
+  const page = plan && plan.pages.find(p => p.page === pg);
+  useEffect(() => { if (page && box.current && !scale) setScale(Math.min(1.4, (box.current.clientWidth - 8) / page.w)); }, [page]);
+  useEffect(() => { const k = e => { if (e.key === 'Escape') { if (mode) setMode(null); else close(); } }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [mode]);
+  const upRoom = (i, f) => setRooms(rs => rs.map((r, k) => k === i ? f({...r}) : r));
+  const addRoom = () => { const name = ROOM_NAMES.find(n => !rooms.some(r => r.name === n)) || 'Room ' + (rooms.length + 1);
+    setRooms(rs => [...rs, {name, page:pg, finish:ROOM_FINISH[name] || 'white', style:'balanced', walls:[], masks:[]}]); setMode({kind:'wall', room:rooms.length, pts:[]}); };
+  const click = e => { if (!mode || !page) return; const r = e.currentTarget.getBoundingClientRect();
+    const pt = [Math.round((e.clientX - r.left) / r.width * page.w * 10) / 10, Math.round((e.clientY - r.top) / r.height * page.h * 10) / 10], pts = [...mode.pts, pt];
+    if (mode.kind === 'wall' && pts.length === 3) { const key = mode.room + ':' + rooms[mode.room].walls.length;
+      upRoom(mode.room, x => { x.walls = [...x.walls, {p1:pts[0], p2:pts[1], inside:pts[2], length:'', open1:false, open2:false}]; x.page = pg; return x; }); setMode(null); setTimeout(() => lenRefs.current[key]?.focus(), 60); }
+    else if (mode.kind === 'mask' && pts.length === 2) { upRoom(mode.room, x => { x.masks = [...x.masks, [Math.min(pts[0][0], pts[1][0]), Math.min(pts[0][1], pts[1][1]), Math.max(pts[0][0], pts[1][0]), Math.max(pts[0][1], pts[1][1])]]; return x; }); setMode(null); }
+    else setMode({...mode, pts}); };
+  const prompt = !mode ? null : mode.kind === 'mask' ? ['Click one corner of the old wardrobe to hide', 'Click the opposite corner'][mode.pts.length]
+    : ['Click one end of the wardrobe wall (at the back, where the wardrobe will stand)', 'Click the other end of that wall', 'Now click in the middle of the room, in front of the wardrobe'][mode.pts.length];
+  const wallPx = w => Math.max(Math.abs(w.p2[0] - w.p1[0]), Math.abs(w.p2[1] - w.p1[1]));
+  const roomScale = r => { const ws = r.walls.filter(w => Number(w.length) >= 400); if (!ws.length) return 0; const b = ws.reduce((a, w) => wallPx(w) > wallPx(a) ? w : a, ws[0]); return Number(b.length) / wallPx(b); };
+  const ceil = ceiling === 'other' ? Number(ceilOther) : Number(ceiling);
+  const problems = [!rooms.length && 'Add a room and mark its wardrobe wall.', ...rooms.map(r => !r.walls.length ? `${r.name}: mark a wall.` : r.walls.some(w => !(Number(w.length) >= 400)) ? `${r.name}: type each wall's length in mm.` : r.name.trim().length < 2 ? 'Name every room.' : null), !(ceil >= 2400 && ceil <= 4000) && 'Enter the ceiling height (2400 to 4000 mm).'].filter(Boolean);
+  const submit = async () => { setBusy(true); setErr('');
+    try { const r = await API.call('POST', `/orders/${encodeURIComponent(code)}/versions`, {marks:{ceiling:ceil, rooms:rooms.map(r => ({name:r.name.trim(), page:r.page, finish:r.finish, style:r.style, masks:r.masks, walls:r.walls.map(w => ({p1:w.p1, p2:w.p2, inside:w.inside, length:Number(w.length), open1:!!w.open1, open2:!!w.open2}))}))}});
+      toast(`V${r.version} is being drawn. Ready in under a minute.`); done(); }
+    catch(e){ setErr(e.message); } setBusy(false); };
+  const fs = page && scale ? 13 / scale : 13, sw = scale ? 3 / scale : 3;
+  return html`<div className="marker" role="dialog" aria-modal="true" aria-label="Mark the walls">
+    <header className="mk-head"><div><span className="kicker">Mark the walls · ${code}</span><h2>${client}</h2></div>
+      <div className="inline" style=${{gap:6}}>${plan && plan.pages.length > 1 && html`<select className="sel" value=${pg} onChange=${e => { setPg(Number(e.target.value)); setScale(0); setMode(null); }} aria-label="Plan page">${plan.pages.map(p => html`<option key=${p.page} value=${p.page}>Page ${p.page}</option>`)}</select>`}
+        <button className="btn small" onClick=${() => setScale(s => Math.max(.15, s / 1.3))} aria-label="Zoom out">−</button><button className="btn small" onClick=${() => setScale(s => Math.min(4, s * 1.3))} aria-label="Zoom in">+</button>
+        <button className="btn small" onClick=${() => page && box.current && setScale((box.current.clientWidth - 8) / page.w)}>Fit</button><button className="icon-btn" onClick=${close} aria-label="Close"><${Icon} n="x"/></button></div></header>
+    <div className="mk-body">
+      <div className="mk-plan" ref=${box}>
+        ${prompt && html`<div className="mk-prompt"><b>${mode.pts.length + 1}</b>${prompt}<button className="linkbtn" style=${{margin:'0 0 0 auto',color:'#fff'}} onClick=${() => setMode(null)}>Cancel</button></div>`}
+        ${!plan && !err && html`<p className="sub" style=${{padding:20}}>Opening the plan…</p>`}
+        ${page && scale > 0 && html`<div style=${{position:'relative',width:page.w * scale,height:page.h * scale}}>
+          <img src=${page.url} alt="Floor plan" draggable="false" style=${{width:'100%',height:'100%',display:'block',userSelect:'none'}}/>
+          <svg viewBox=${`0 0 ${page.w} ${page.h}`} onClick=${click} style=${{position:'absolute',inset:0,width:'100%',height:'100%',cursor:mode ? 'crosshair' : 'default',touchAction:'pan-x pan-y'}}>
+            ${rooms.map((r, i) => r.page !== pg ? null : html`<g key=${i}>
+              ${r.masks.map((m, k) => html`<rect key=${'m' + k} x=${m[0]} y=${m[1]} width=${m[2] - m[0]} height=${m[3] - m[1]} fill="rgba(26,26,26,.18)" stroke="#1A1A1A" strokeWidth=${sw / 2} strokeDasharray=${`${sw * 2} ${sw * 2}`}/>`)}
+              ${r.walls.map((w, k) => html`<g key=${k}><line x1=${w.p1[0]} y1=${w.p1[1]} x2=${w.p2[0]} y2=${w.p2[1]} stroke="#F40009" strokeWidth=${sw * 1.6} strokeLinecap="square"/>
+                <line x1=${(w.p1[0] + w.p2[0]) / 2} y1=${(w.p1[1] + w.p2[1]) / 2} x2=${w.inside[0]} y2=${w.inside[1]} stroke="#F40009" strokeWidth=${sw / 2.5} strokeDasharray=${`${sw * 2} ${sw * 2}`}/>
+                ${[w.p1, w.p2].map((p, e) => html`<g key=${e}><circle cx=${p[0]} cy=${p[1]} r=${fs * .8} fill="#fff" stroke="#F40009" strokeWidth=${sw / 2}/><text x=${p[0]} y=${p[1] + fs * .35} fontSize=${fs} textAnchor="middle" fontWeight="600" fill="#F40009">${e + 1}</text></g>`)}
+                <text x=${(w.p1[0] + w.p2[0]) / 2} y=${(w.p1[1] + w.p2[1]) / 2 - fs * .8} fontSize=${fs} textAnchor="middle" fontWeight="600" fill="#F40009" stroke="#fff" strokeWidth=${fs / 5} paintOrder="stroke">${'ABCD'[k]}${w.length ? ' · ' + w.length : ''}</text></g>`)}
+              ${r.walls[0] && html`<text x=${r.walls[0].inside[0]} y=${r.walls[0].inside[1] + fs * 1.4} fontSize=${fs} textAnchor="middle" fontWeight="600" fill="#1A1A1A" stroke="#fff" strokeWidth=${fs / 5} paintOrder="stroke">${r.name}</text>`}</g>`)}
+            ${mode && mode.pts.map((p, k) => html`<circle key=${k} cx=${p[0]} cy=${p[1]} r=${fs * .5} fill="#F40009"/>`)}
+            ${mode && mode.kind === 'wall' && mode.pts.length === 2 && html`<line x1=${mode.pts[0][0]} y1=${mode.pts[0][1]} x2=${mode.pts[1][0]} y2=${mode.pts[1][1]} stroke="#F40009" strokeWidth=${sw * 1.6}/>`}
+          </svg></div>`}
+      </div>
+      <aside className="mk-side">
+        <p className="hint" style=${{margin:'0 0 12px'}}>For each wardrobe wall: click its two ends, click inside the room, then type the wall's length. The cabinets, drawings and quotation are worked out from that. No AI credits are used.</p>
+        <label className="mk-f">Ceiling height<select value=${ceiling} onChange=${e => setCeiling(e.target.value)}>${CEILINGS.map(([v, n]) => html`<option key=${v} value=${v}>${n}</option>`)}<option value="other">Other (mm)…</option></select></label>
+        ${ceiling === 'other' && html`<label className="mk-f">Ceiling in mm<input inputMode="numeric" value=${ceilOther} onInput=${e => setCeilOther(e.target.value.replace(/\D/g, ''))} placeholder="e.g. 3300"/></label>`}
+        ${rooms.map((r, i) => { const sc = roomScale(r); return html`<div key=${i} className="mk-room">
+          <div className="inline" style=${{gap:6}}><input value=${r.name} onInput=${e => upRoom(i, x => ({...x, name:e.target.value}))} list="mk-rooms" aria-label="Room name" style=${{flex:1,fontWeight:600}}/><button className="icon-btn" onClick=${() => { setRooms(rs => rs.filter((_, k) => k !== i)); setMode(null); }} aria-label=${'Remove ' + r.name} title="Remove room"><${Icon} n="x" s=${14}/></button></div>
+          <div className="mk-2"><label className="mk-f">Finish<select value=${r.finish} onChange=${e => upRoom(i, x => ({...x, finish:e.target.value}))}>${(plan?.finishes || []).map(f => html`<option key=${f} value=${f}>${f[0].toUpperCase() + f.slice(1)}</option>`)}</select></label>
+            <label className="mk-f">Inside<select value=${r.style} onChange=${e => upRoom(i, x => ({...x, style:e.target.value}))}>${MSTYLES.map(([v, n]) => html`<option key=${v} value=${v}>${n}</option>`)}</select></label></div>
+          ${r.walls.map((w, k) => { const est = sc && wallPx(w) * sc, off = est && Number(w.length) >= 400 && Math.abs(est - Number(w.length)) / Number(w.length) > .08;
+            return html`<div key=${k} className="mk-wall"><div className="inline" style=${{gap:8}}><b className="mk-tag">${'ABCD'[k]}</b><input ref=${el => { lenRefs.current[i + ':' + k] = el; }} inputMode="numeric" value=${w.length} onInput=${e => upRoom(i, x => { x.walls = x.walls.map((y, z) => z === k ? {...y, length:e.target.value.replace(/\D/g, '').slice(0, 4)} : y); return x; })} placeholder="Length in mm" aria-label=${'Wall ' + 'ABCD'[k] + ' length in mm'} style=${{flex:1}}/><span className="sub">mm</span>
+                <button className="icon-btn" onClick=${() => upRoom(i, x => { x.walls = x.walls.filter((_, z) => z !== k); return x; })} aria-label="Remove wall" title="Remove wall"><${Icon} n="x" s=${14}/></button></div>
+              ${off ? html`<p className="mk-warn">On the plan this wall measures about ${Math.round(est / 10) * 10} mm by wall A's scale. Check the length.</p>` : null}
+              <div className="inline" style=${{gap:14,marginTop:6}}><label className="check"><input type="checkbox" checked=${!!w.open1} onChange=${() => upRoom(i, x => { x.walls = x.walls.map((y, z) => z === k ? {...y, open1:!y.open1} : y); return x; })}/>End 1 is open</label><label className="check"><input type="checkbox" checked=${!!w.open2} onChange=${() => upRoom(i, x => { x.walls = x.walls.map((y, z) => z === k ? {...y, open2:!y.open2} : y); return x; })}/>End 2 is open</label></div></div>`; })}
+          <div className="inline" style=${{gap:6,flexWrap:'wrap',marginTop:8}}>${r.walls.length < 4 && html`<button className="btn small" onClick=${() => { setPg(r.walls.length ? r.page : pg); setMode({kind:'wall', room:i, pts:[]}); }}><${Icon} n="plus" s=${13}/>${r.walls.length ? 'Another wall' : 'Mark wall'}</button>`}
+            <button className="btn small ghost" onClick=${() => setMode({kind:'mask', room:i, pts:[]})}>Hide old wardrobe</button>${r.masks.length > 0 && html`<button className="linkbtn" style=${{margin:0}} onClick=${() => upRoom(i, x => ({...x, masks:[]}))}>Clear ${r.masks.length} hidden</button>`}</div>
+        </div>`; })}
+        <datalist id="mk-rooms">${ROOM_NAMES.map(n => html`<option key=${n} value=${n}/>`)}</datalist>
+        <button className="btn" style=${{width:'100%',marginTop:10}} onClick=${addRoom} disabled=${!!mode || rooms.length >= 10}><${Icon} n="plus" s=${14}/>Add room</button>
+        ${err && html`<p className="mk-warn" style=${{marginTop:12}}>${err}</p>`}
+        <div className="mk-foot">${problems.length ? html`<span className="sub">${problems[0]}</span>` : html`<span className="sub">${rooms.length} room${rooms.length === 1 ? '' : 's'}, ${rooms.reduce((n, r) => n + r.walls.length, 0)} wall${rooms.reduce((n, r) => n + r.walls.length, 0) === 1 ? '' : 's'}. Free.</span>`}
+          <button className="btn primary" disabled=${busy || problems.length > 0 || !!mode} onClick=${submit}>${busy ? 'Checking…' : 'Design and draw'}</button></div>
+      </aside>
+    </div></div>`;
+}
+
 /* ---------- the job file: one order code from lead to complaint ---------- */
 const JSTEPS = [['lead','Lead','Lead'],['proposal','Proposal','Proposal'],['project','Project & tasks','Project'],['production','Production','Production'],['packing','Packing & dispatch','Packing'],['fitting','Fitting','Fitting'],['feedback','Feedback','Feedback'],['complaints','Complaints','Complaints']];
 function journeyOf(o){
@@ -3733,7 +3836,7 @@ function journeyOf(o){
   const openT = j ? j.tickets.filter(t => t.status !== 'closed').length : 0;
   const s = {
     lead:{done:!!o.lead, sub:o.lead ? (STAGES.find(x => x.id === o.lead.stage)?.name || o.lead.stage) : 'No lead yet'},
-    proposal:{done:!!ready, live:designing, sub:ready ? `V${ready.version} ready` : designing ? 'Designing…' : 'Not ready'},
+    proposal:{done:!!ready, live:designing, sub:ready ? `V${ready.version} ready` : designing ? 'Designing…' : !o.versions.length ? 'Mark the walls' : 'Not ready'},
     project:{done:!!o.project, sub:o.project ? `${j.tasks.open} open task${j.tasks.open === 1 ? '' : 's'}${j.tasks.overdue ? ` · ${j.tasks.overdue} late` : ''}` : 'Not started'},
     production:{done:all(pastProd), sub:n ? `${cnt(pastProd)}/${n} made` : '—'},
     packing:{done:all(i => i.delivered), sub:n ? `${cnt(i => i.delivered)}/${n} delivered` : '—'},
@@ -3761,6 +3864,9 @@ function OrderDrawer({code, erp, ui, ops, call, toast, close}){
     const s2 = r.order.versions.map(v => v.version + v.status).join() + (r.order.project?.id || ''); if (sig.current && sig.current !== s2) ui.refresh(); sig.current = s2; } catch(e){ setErr(e.message); } };
   useEffect(() => { load(); }, [code]);
   useEffect(() => { if (o && !picked.current) setAtRaw(journeyOf(o).current); }, [o]);
+  const autoMark = useRef(false);
+  useEffect(() => { if (o && !autoMark.current && o.status === 'marking' && !o.versions.length) { autoMark.current = true; setModal('mark'); } }, [o]);
+  const askAuto = async () => { setBusy(true); const r = await call('POST', `/orders/${encodeURIComponent(code)}/versions`, {auto:true}, 'Claude is reading the plan. This takes 5 to 15 minutes.'); setBusy(false); if (r) load(); };
   const live = o && o.versions.some(v => ['queued','running'].includes(v.status) || Object.values(v.extras || {}).includes('running'));
   const generate = async (v, what) => { try { const r = await API.call('POST', `/orders/${encodeURIComponent(code)}/versions/${v.version}/generate`, {what}); setO(r.order); } catch(e){ toast(e.message, 'err'); } };
   useEffect(() => { if (!live) return; const t = setInterval(load, 5000); return () => clearInterval(t); }, [live, code]);
@@ -3802,9 +3908,11 @@ function OrderDrawer({code, erp, ui, ops, call, toast, close}){
           <${JSec} at=${at} id="proposal" act=${o.plan.url && html`<a className="btn small" href=${o.plan.url} target="_blank" rel="noopener">Floor plan</a>`}>
             ${!o.engine.key && html`<div className="banner warn" style=${{marginBottom:12}}>The designer needs the Claude API key on the server (Hostinger → Environment variables → ANTHROPIC_API_KEY).</div>`}
             ${o.engine.key && o.engine.state !== 'ready' && html`<div className="banner" style=${{marginBottom:12}}>The drawing tools are starting on the server (${o.engine.state}). The order starts by itself.</div>`}
+            ${!o.versions.length && html`<div><p style=${{marginTop:0}}>No design yet. Mark the wardrobe walls on the plan and the cabinets, drawings and quotation are made by the house rules in under a minute, at no cost.</p>
+              <div className="inline" style=${{gap:8,flexWrap:'wrap'}}><button className="btn primary" onClick=${() => setModal('mark')}>Mark the walls (free)</button><button className="btn" disabled=${busy} onClick=${askAuto}>Auto-read with Claude (uses credits)</button></div></div>`}
             <div style=${{display:'grid',gap:12}}>${o.versions.map((v, i) => html`<${OrderVersion} key=${v.id} v=${v} o=${o} erp=${erp} first=${i === 0} share=${share} retry=${() => newVersion(true)} busy=${busy} generate=${generate}/>`)}</div>
             ${latest && !live && latest.status === 'ready' && html`<div className="box" style=${{marginTop:12}}>
-              <b style=${{fontWeight:600}}>Client wants changes? Ask for V${latest.version + 1}</b><p className="hint" style=${{margin:'4px 0 8px'}}>Write all the changes at once. V${latest.version} stays as it is.</p>
+              <b style=${{fontWeight:600}}>Client wants changes? Make V${latest.version + 1}</b><p className="hint" style=${{margin:'4px 0 8px'}}>V${latest.version} stays as it is. Free: <button className="linkbtn" style=${{margin:0,color:'var(--red)'}} onClick=${() => setModal('mark')}>change the walls, finish or inside style on the plan</button>. Or write the changes for Claude (uses credits):</p>
               <textarea rows="3" style=${{width:'100%',font:'inherit',padding:10}} value=${req} onInput=${e => setReq(e.target.value)} placeholder="e.g. Dressing unit on wall B, locker in the master, light oak instead of walnut"></textarea>
               <div className="inline" style=${{justifyContent:'flex-end',marginTop:8}}><button className="btn" disabled=${busy || !req.trim()} onClick=${() => newVersion(false)}>${busy ? 'Starting…' : `Make V${latest.version + 1}`}</button></div></div>`}
             ${ready && !o.project && html`<div className="jnext"><span>Client said yes?</span><button className="btn primary" onClick=${() => setAt('project')}>Start the project →</button></div>`}
@@ -3857,6 +3965,7 @@ function OrderDrawer({code, erp, ui, ops, call, toast, close}){
         </div>`}
       </div>
     </aside>
+    ${modal === 'mark' && o && html`<${WallMarker} code=${code} client=${o.client} toast=${toast} close=${() => setModal(null)} done=${() => { setModal(null); setAt('proposal'); load(); ui.refresh(); }}/>`}
     ${modal === 'start' && o && html`<${StartProject} o=${o} erp=${erp} close=${() => setModal(null)} done=${r => { setO(r.order); setModal(null); setAt('project'); ui.refresh(); }} toast=${toast}/>`}
     ${modal === 'fitter' && o && html`<${AssignFitter} erp=${erp} ops=${ops} items=${erp.items.filter(i => i.projectId === o.project.id)} close=${() => { setModal(null); load(); }}/>`}
     ${modal === 'complaint' && o && html`<${LogComplaint} project=${o.project} items=${its} close=${() => setModal(null)} done=${() => { setModal(null); load(); ui.refresh(); }} toast=${toast}/>`}
@@ -3930,10 +4039,10 @@ function OrderVersion({v, o, erp, first, share, retry, busy, generate}){
   return html`<div className="panel" style=${{borderTopColor:v.status === 'failed' ? 'var(--red)' : 'var(--ink)'}}>
     <div className="inline" style=${{justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
       <h3 style=${{margin:0}}>V${v.version} <span className=${'pill ' + (v.status === 'ready' ? 'good' : v.status === 'failed' ? 'crit' : v.status === 'needs_key' ? 'warn' : '')}>${live ? html`<i className="dot-live"></i>` : null}${live && v.step ? v.step : VSTATUS[v.status] || v.status}</span></h3>
-      <span className="sub">${uname(v.by)} · ${fmtDT(v.at)}${v.costUsd ? ` · AI cost about $${v.costUsd.toFixed(2)} (₹${Math.round(v.costUsd * 86)})${v.tokens?.model ? ', ' + (v.tokens.model.includes('sonnet') ? 'Sonnet' : 'Opus') : ''}${v.turns ? `, ${v.turns} steps` : ''}` : ''}</span>
+      <span className="sub">${uname(v.by)} · ${fmtDT(v.at)}${v.marked ? ' · by the house rules, no AI cost' : ''}${v.costUsd ? ` · AI cost about $${v.costUsd.toFixed(2)} (₹${Math.round(v.costUsd * 86)})${v.tokens?.model ? ', ' + (v.tokens.model.includes('sonnet') ? 'Sonnet' : 'Opus') : ''}${v.turns ? `, ${v.turns} steps` : ''}` : ''}</span>
     </div>
     ${v.request && html`<p className="sub" style=${{marginTop:8}}><b>Asked:</b> ${v.request}</p>`}
-    ${live && html`<p className="hint" style=${{marginTop:8,marginBottom:0}}>${v.status === 'queued' ? 'Waiting for the designer.' : `The designer is reading the plan, dividing the walls by the house rules and checking every drawing${since ? ` (${since} min so far)` : ''}. This usually takes 5 to 15 minutes. You can close this; the order list shows when it is ready.`}</p>`}
+    ${live && html`<p className="hint" style=${{marginTop:8,marginBottom:0}}>${v.marked ? 'Designing the cabinets from the marked walls and drawing the proposal. Under a minute.' : v.status === 'queued' ? 'Waiting for the designer.' : `The designer is reading the plan, dividing the walls by the house rules and checking every drawing${since ? ` (${since} min so far)` : ''}. This usually takes 5 to 15 minutes. You can close this; the order list shows when it is ready.`}</p>`}
     ${v.status === 'failed' && html`<p style=${{color:'var(--red)',marginTop:8}}>${v.error}</p>${first && html`<button className="btn small" disabled=${busy} onClick=${retry}>Try again</button>`}`}
     ${v.status === 'needs_key' && first && html`<p className="hint" style=${{marginTop:8}}>Starts by itself once the API key is added.</p>`}
     ${v.status === 'ready' && html`<${React.Fragment}>

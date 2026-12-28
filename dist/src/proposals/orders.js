@@ -16,6 +16,7 @@ import { staffState } from '../modules/state.js';
 import { pushTask } from '../modules/tasks.js';
 import { designProposal } from './agent.js';
 import { engine, py, SKILL_DIR } from './engine.js';
+import { designFromMarks, FINISHES } from './layout.js';
 export const COMPANY = 'Make My Space';
 const WORK = () => path.resolve(config.PROPOSAL_WORK_DIR || path.join(os.homedir(), '.mms-work'));
 const ms = (d) => d ? new Date(d).getTime() : null;
@@ -102,11 +103,38 @@ export async function runNextVersion() {
     }
     return true;
 }
+/** The plan as page images (130 dpi), made once per order and kept with the uploads, for the wall-marking screen. */
+async function planPages(o) {
+    if (Array.isArray(o.plan_pages) && o.plan_pages.length)
+        return o.plan_pages;
+    if (engine.state !== 'ready')
+        throw bad('The drawing tools are still starting on the server. Try again in a few minutes.');
+    const dir = path.join(WORK(), o.code, 'plan');
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.mkdirSync(dir, { recursive: true });
+    try {
+        const plan = await readUpload(o.plan_ref);
+        const ext = plan.contentType === 'application/pdf' ? '.pdf' : plan.contentType === 'image/png' ? '.png' : plan.contentType === 'image/webp' ? '.webp' : '.jpg';
+        fs.writeFileSync(path.join(dir, 'plan' + ext), plan.data);
+        const pr = await py('mms/tool.py', ['prep', path.join(dir, 'plan' + ext), path.join(dir, 'pages')], { cwd: dir, tmp: path.join(dir, 'tmp'), timeoutMs: 180000 });
+        if (pr.code !== 0)
+            throw bad('The floor plan could not be read. Upload it again as a PDF, JPG or PNG.');
+        const pages = JSON.parse(pr.out.trim().split('\n').pop()).pages;
+        const out = [];
+        for (const p of pages)
+            out.push({ page: p.page, w: p.w, h: p.h, vector: !!p.vector, ref: await saveFile(fs.readFileSync(path.join(dir, 'pages', `page-${p.page}.png`)), 'image/png', '.png', { type: 'user', id: o.created_by }) });
+        await db.query('update orders set plan_pages = $2 where id = $1', [o.id, JSON.stringify(out)]);
+        return out;
+    }
+    finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+}
 async function designVersion(v) {
     const o = await one(db, 'select * from orders where id = $1', [v.order_id]);
     if (!o)
         throw new Error('order missing');
-    if (!config.ANTHROPIC_API_KEY) {
+    if (!v.marks && !config.ANTHROPIC_API_KEY) {
         await db.query(`update order_versions set status = 'needs_key', step = '' where id = $1`, [v.id]);
         await db.query(`update orders set status = 'needs_key' where id = $1`, [o.id]);
         return;
@@ -126,13 +154,41 @@ async function designVersion(v) {
     if (pr.code !== 0)
         throw new Error('The floor plan could not be read: ' + pr.err.slice(-300));
     const pages = JSON.parse(pr.out.trim().split('\n').pop()).pages;
-    // 2. the design (Claude + the skill's scripts)
-    const prev = v.version > 1 ? await one(db, `select version, job, summary from order_versions where order_id = $1 and version < $2 and status = 'ready' and job is not null order by version desc limit 1`, [o.id, v.version]) : null;
     const rates = await proposalRates();
-    const form = { ...o.form, client: o.client_name, city: o.city, address: o.address, board18: rates.board18, board8: rates.board8 };
     const outBase = path.join(dir, `${safeName(o.client_name)} wardrobe proposal V${v.version}`);
-    const res = await designProposal({ dir, pagesDir, pages, outBase, form, company: COMPANY, logo: path.join(SKILL_DIR, 'assets/mms_logo.png'),
-        previous: prev ? { job: prev.job, summary: prev.summary, version: prev.version } : null, change: v.request, onStep: s => setStep(v.id, s), model: rates.model });
+    let res;
+    if (v.marks) {
+        // 2a. marked walls: code designs by the house rules and the skill's script draws. No AI.
+        await setStep(v.id, 'Designing the cabinets');
+        const d = designFromMarks(v.marks, { client: o.client_name, project: `Wardrobes, ${o.client_name} residence${o.city ? ', ' + o.city : ''}`,
+            pageSize: n => { const p = pages.find((x) => x.page === n); if (!p)
+                throw new Error(`The plan has no page ${n}.`); return p; } });
+        const full = JSON.parse(JSON.stringify(d.job));
+        full.company = COMPANY;
+        full.logo = path.join(SKILL_DIR, 'assets/mms_logo.png');
+        for (const r of full.rooms)
+            r.pdf = path.join(pagesDir, `page-${r.page}.pdf`);
+        fs.writeFileSync(path.join(dir, 'job.json'), JSON.stringify(full));
+        await setStep(v.id, 'Drawing the proposal');
+        const r = await py('scripts/proposal.py', [path.join(dir, 'job.json'), outBase], { cwd: dir, tmp, timeoutMs: 240000 });
+        const out = (r.out + '\n' + r.err).trim();
+        if (r.code !== 0 || !fs.existsSync(outBase + '.pdf')) {
+            const k = out.indexOf('REJECTED');
+            throw new Error(k >= 0 ? 'The design broke a house rule: ' + out.slice(k + 9, k + 500).replace(/\n/g, '; ') : 'The drawing script failed: ' + out.slice(-300));
+        }
+        const nRooms = d.job.rooms.length, nWalls = d.walls.length;
+        res = { job: d.job, walls: d.walls, pages: Number((out.match(/(\d+) pages(?![\s\S]*\d+ pages)/) || [])[1] || 0), turns: 0, tokens: { model: 'rules (no AI)' }, costUsd: 0,
+            summary: `Designed from the marked walls by the house rules: ${nRooms} room${nRooms === 1 ? '' : 's'}, ${nWalls} wall${nWalls === 1 ? '' : 's'}, ${d.job.rooms[0].body} mm wardrobe + ${d.job.rooms[0].lofts[0]} mm loft.${d.notes.length ? '\n' + d.notes.join('\n') : ''}`,
+            questions: ['Confirm every wall length and the ceiling height at site before cutting.', ...(o.form?.notes ? [`Team note to check against the design: ${o.form.notes}`] : [])] };
+    }
+    else {
+        // 2. the design (Claude + the skill's scripts)
+        const prev = v.version > 1 ? await one(db, `select version, job, summary from order_versions where order_id = $1 and version < $2 and status = 'ready' and job is not null order by version desc limit 1`, [o.id, v.version]) : null;
+        const form = { ...o.form, client: o.client_name, city: o.city, address: o.address, board18: rates.board18, board8: rates.board8 };
+        const r2 = await designProposal({ dir, pagesDir, pages, outBase, form, company: COMPANY, logo: path.join(SKILL_DIR, 'assets/mms_logo.png'),
+            previous: prev ? { job: prev.job, summary: prev.summary, version: prev.version } : null, change: v.request, onStep: s => setStep(v.id, s), model: rates.model });
+        res = { ...r2, tokens: { ...r2.tokens, model: rates.model } };
+    }
     // 3. store the proposal and the quotation (DXF, material sheet and cutting layouts are made later, on request)
     const job = res.job; // as the designer wrote it (rooms point at plan pages, not server paths)
     const owner = { type: 'user', id: v.created_by || o.created_by };
@@ -152,7 +208,7 @@ async function designVersion(v) {
                 await q.query(`update leads set stage = 'proposal', stage_changed_at = now() where id = $1`, [o.lead_id]);
         }
         await q.query(`update order_versions set status = 'ready', step = '', job = $2, summary = $3, walls = $4, questions = $5, pdf_ref = $6, dxf_ref = $7, xlsx_ref = $8, layouts_ref = $9,
-                   quote_id = $10, quote = $11, panel_cost = $12, turns = $13, tokens = $14, cost_usd = $15, finished_at = now() where id = $1`, [v.id, JSON.stringify(job), res.summary, JSON.stringify(res.walls), JSON.stringify(res.questions), pdfRef, null, null, null, quoteId, JSON.stringify(quote), null, res.turns, JSON.stringify({ ...res.tokens, model: rates.model }), res.costUsd]);
+                   quote_id = $10, quote = $11, panel_cost = $12, turns = $13, tokens = $14, cost_usd = $15, finished_at = now() where id = $1`, [v.id, JSON.stringify(job), res.summary, JSON.stringify(res.walls), JSON.stringify(res.questions), pdfRef, null, null, null, quoteId, JSON.stringify(quote), null, res.turns, JSON.stringify(res.tokens), res.costUsd]);
         await q.query(`update orders set status = 'ready', current_version = greatest(current_version, $2), updated_at = now() where id = $1`, [o.id, v.version]);
         await ev(q, o.id, `Proposal V${v.version} ready: ${res.pages} pages, quotation ₹${Math.round(quote.total).toLocaleString('en-IN')} incl. GST`);
         const to = v.created_by || o.created_by;
@@ -250,7 +306,7 @@ const FILE = (ref, name) => ref ? signedFileUrl(ref, 3600 * 24, name) : null;
 function versionOut(v, o, p) {
     const base = `${o.code} ${safeName(o.client_name)} V${v.version}`;
     return { id: Number(v.id), version: v.version, status: v.status, step: v.step, request: v.request, summary: v.summary, walls: v.walls, questions: v.questions, error: v.error,
-        extras: v.extras || {}, files: { pdf: FILE(v.pdf_ref, `${base} proposal.pdf`), dxf: FILE(v.dxf_ref, `${base}.dxf`), xlsx: p.perms.has('money') ? FILE(v.xlsx_ref, `${base} materials.xlsx`) : null, layouts: FILE(v.layouts_ref, `${base} cutting layouts.pdf`) },
+        marked: !!v.marks, extras: v.extras || {}, files: { pdf: FILE(v.pdf_ref, `${base} proposal.pdf`), dxf: FILE(v.dxf_ref, `${base}.dxf`), xlsx: p.perms.has('money') ? FILE(v.xlsx_ref, `${base} materials.xlsx`) : null, layouts: FILE(v.layouts_ref, `${base} cutting layouts.pdf`) },
         quote: p.perms.has('money') ? v.quote : null, quoteId: v.quote_id, panelCost: p.perms.has('admin') && v.panel_cost !== null ? Number(v.panel_cost) : null,
         costUsd: p.perms.has('admin') ? Number(v.cost_usd) : null, tokens: p.perms.has('admin') ? v.tokens : null, turns: v.turns, by: v.created_by, at: ms(v.created_at), started: ms(v.started_at), finished: ms(v.finished_at) };
 }
@@ -332,6 +388,15 @@ export function scopeFromJob(job, quote) {
     return lines.slice(0, 40);
 }
 /* ---------- routes ---------- */
+const Pt = z.tuple([z.number().min(0).max(20000), z.number().min(0).max(20000)]);
+const MarksZ = z.object({
+    ceiling: z.coerce.number().min(2400, 'Ceiling height must be at least 2400 mm.').max(4000),
+    rooms: z.array(z.object({
+        name: z.string().trim().min(2, 'Name every room.').max(40), page: z.number().int().min(1).max(12), finish: z.enum(FINISHES).default('walnut'), style: z.enum(['balanced', 'hanging', 'storage']).default('balanced'),
+        walls: z.array(z.object({ p1: Pt, p2: Pt, inside: Pt, length: z.coerce.number().min(400, 'A wall must be at least 400 mm.').max(9000), open1: z.boolean().default(false), open2: z.boolean().default(false) })).min(1, 'Mark at least one wall in every room.').max(4),
+        masks: z.array(z.tuple([z.number(), z.number(), z.number(), z.number()])).max(12).default([])
+    })).min(1, 'Mark at least one wall.').max(10)
+});
 const FormZ = z.object({
     client: z.string().trim().min(2, 'Enter the client name.').max(80),
     phone: z.string().trim().max(20).default(''),
@@ -342,6 +407,7 @@ const FormZ = z.object({
     rooms: z.string().trim().max(300).default(''),
     finishes: z.string().trim().max(300).default(''),
     notes: z.string().trim().max(2000).default(''),
+    mode: z.enum(['ai', 'mark']).default('ai'),
     planRef: z.string().regex(/^upload:[\w-]+\.(pdf|jpg|png|webp)$/, 'Upload the floor plan first.'),
     planName: z.string().max(200).default('')
 });
@@ -380,8 +446,9 @@ export function orderRoutes(r) {
             }
             const form = { ceiling: b.ceiling, rooms: b.rooms, finishes: b.finishes, notes: b.notes, source: b.source };
             const o = (await one(q, `insert into orders(code, client_name, phone, city, address, lead_id, created_by, form, plan_ref, plan_name, status, current_version)
-                               values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'designing',0) returning id`, [code, b.client, phone, b.city, b.address, leadId, p.user.id, JSON.stringify(form), b.planRef, b.planName]));
-            await q.query(`insert into order_versions(order_id, version, status, created_by) values ($1, 1, 'queued', $2)`, [o.id, p.user.id]);
+                               values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,0) returning id`, [code, b.client, phone, b.city, b.address, leadId, p.user.id, JSON.stringify(form), b.planRef, b.planName, b.mode === 'mark' ? 'marking' : 'designing']));
+            if (b.mode === 'ai')
+                await q.query(`insert into order_versions(order_id, version, status, created_by) values ($1, 1, 'queued', $2)`, [o.id, p.user.id]);
             await ev(q, o.id, `Order created with floor plan ${b.planName || ''}`.trim(), p.user.id);
             await audit(q, p, 'order.create', `Order ${code} for ${b.client}`, 'order', code);
             return { code };
@@ -392,7 +459,18 @@ export function orderRoutes(r) {
     /* a new version: what to change (or a retry of a failed one) */
     r.post('/api/v1/orders/:code/versions', staff(), async (ctx) => {
         const p = userOf(ctx);
-        const b = parse(z.object({ request: z.string().trim().max(2000).default(''), retry: z.boolean().default(false) }), ctx.body);
+        const b = parse(z.object({ request: z.string().trim().max(2000).default(''), retry: z.boolean().default(false), auto: z.boolean().default(false), marks: MarksZ.optional() }), ctx.body);
+        if (b.marks) { // check the marked walls now, so a wrong length is reported on the marking screen and not as a failed version
+            const o0 = await orderFor(db, p, ctx.params.code);
+            const pages = await planPages(o0);
+            try {
+                designFromMarks(b.marks, { client: o0.client_name, project: '', pageSize: n => { const pg = pages.find(x => x.page === n); if (!pg)
+                        throw new Error(`The plan has no page ${n}.`); return pg; } });
+            }
+            catch (e) {
+                throw bad(e.message);
+            }
+        }
         const out = await tx(async (q) => {
             const o = await orderFor(q, p, ctx.params.code);
             await q.query('select id from orders where id = $1 for update', [o.id]);
@@ -405,16 +483,24 @@ export function orderRoutes(r) {
                 await ev(q, o.id, `V${lastV.version} started again`, p.user.id);
                 return { version: lastV.version };
             }
-            if (!b.request)
+            if (!b.request && !b.marks && !(b.auto && !lastV))
                 throw bad('Write what should change in the next version.');
             const n = (lastV?.version || 0) + 1;
-            await q.query(`insert into order_versions(order_id, version, status, request, created_by) values ($1,$2,'queued',$3,$4)`, [o.id, n, b.request, p.user.id]);
+            await q.query(`insert into order_versions(order_id, version, status, request, created_by, marks) values ($1,$2,'queued',$3,$4,$5)`, [o.id, n, b.request, p.user.id, b.marks ? JSON.stringify(b.marks) : null]);
             await q.query(`update orders set status = 'designing', updated_at = now() where id = $1`, [o.id]);
-            await ev(q, o.id, `V${n} asked: ${b.request}`, p.user.id);
+            await ev(q, o.id, b.marks ? `V${n}: walls marked by ${p.user.name} (${b.marks.rooms.length} room${b.marks.rooms.length === 1 ? '' : 's'})` : b.request ? `V${n} asked: ${b.request}` : `V${n}: auto-read with Claude asked`, p.user.id);
             return { version: n };
         });
         setTimeout(() => void runNextVersion(), 50);
         return done(ctx, out);
+    });
+    /* the plan as page images for the wall-marking screen, with the last marks to start from */
+    r.get('/api/v1/orders/:code/plan', staff(), async (ctx) => {
+        const p = userOf(ctx);
+        const o = await orderFor(db, p, ctx.params.code);
+        const pages = await planPages(o);
+        const last = await one(db, 'select marks from order_versions where order_id = $1 and marks is not null order by version desc limit 1', [o.id]);
+        return { pages: pages.map(x => ({ page: x.page, w: x.w, h: x.h, url: signedFileUrl(x.ref, 3600 * 12) })), marks: last?.marks || null, ceiling: o.form?.ceiling || '', finishes: FINISHES };
     });
     /* make the DXF, or the material sheet + cutting layouts, for a ready version */
     r.post('/api/v1/orders/:code/versions/:v/generate', staff(), async (ctx) => {
