@@ -11,7 +11,7 @@ const PY_BASE = path.resolve(process.env.PROPOSAL_PY_DIR || path.join(os.homedir
 let PY_DIR = '';   // libraries for the Python found, one folder per Python version (wheels are version-specific)
 
 export const PY_HOME = path.resolve(process.env.PROPOSAL_PY_HOME || path.join(os.homedir(), '.mms-python'));
-export type EngineStatus = { state: 'checking' | 'installing' | 'ready' | 'missing'; python?: string; pdftocairo?: boolean; gpp?: boolean; glibc?: string; arch?: string; note?: string };
+export type EngineStatus = { state: 'checking' | 'installing' | 'ready' | 'missing'; python?: string; pdftocairo?: boolean; gpp?: boolean; glibc?: string; arch?: string; note?: string; claude?: string };
 export const engine: EngineStatus = { state: 'checking' };
 let pyBin = '';
 
@@ -26,6 +26,17 @@ export function run(cmd: string, args: string[], opts: { cwd?: string; timeoutMs
 const has = async (bin: string) => (await run('sh', ['-c', `command -v ${bin}`], { timeoutMs: 5000 })).code === 0;
 export const pythonEnv = (): Record<string, string> => PY_DIR ? { PYTHONPATH: PY_DIR, PYTHONNOUSERSITE: '1' } : {};
 export const python = () => pyBin;
+
+/** Check the Claude API key with the free token-count call (no design is made). Reports ok / invalid / no key on /api/health. */
+export async function checkClaudeKey(key: string, base: string, model: string) {
+  if (!key) { engine.claude = 'no key'; return; }
+  try {
+    const r = await fetch(base.replace(/\/$/, '') + '/v1/messages/count_tokens', { method: 'POST', signal: AbortSignal.timeout(20000),
+      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ model, messages: [{ role: 'user', content: 'ok' }] }) });
+    engine.claude = r.ok ? 'ok' : r.status === 401 ? 'key not valid' : r.status === 403 ? 'key not allowed (check billing/permissions)' : r.status === 404 ? 'model not available: ' + model : 'error ' + r.status;
+  } catch (e: any) { engine.claude = 'unreachable'; }
+}
 
 export async function startEngine() {
   try {
