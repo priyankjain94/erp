@@ -18,14 +18,21 @@ async def main():
         await p.get_by_role('button', name='New order').click(); await p.wait_for_timeout(300)
         await p.locator('.sheet input[type=file]').set_input_files(PLAN); await p.wait_for_timeout(1000)
         await p.get_by_placeholder('e.g. Rohit Sharma').fill('Rohit Sharma'); await p.get_by_placeholder('10-digit number').fill('9811188001')
-        await p.get_by_role('button', name='Create order').click(); await p.wait_for_timeout(2000)
+        await p.get_by_role('button', name='Create order').click(); await p.wait_for_timeout(3500)
         code = (await p.locator('.drawer h2.mono').inner_text()).strip(); print('order', code)
+        # since v1.24 the walls are marked (no Claude): one wall, then draw
+        async def tap(x, y):
+            svg = p.locator('.mk-plan svg'); bb = await svg.bounding_box(); vb = (await svg.get_attribute('viewBox')).split()
+            await p.mouse.click(bb['x'] + x / float(vb[2]) * bb['width'], bb['y'] + y / float(vb[3]) * bb['height']); await p.wait_for_timeout(200)
+        await p.get_by_role('button', name='Add room').click(); await p.wait_for_timeout(300)
+        await tap(204.7, 204.7); await tap(634.6, 206); await tap(420, 420); await p.keyboard.type('4200'); await p.wait_for_timeout(300)
+        await p.get_by_role('button', name='Design and draw').click()
         for i in range(30):
             await p.wait_for_timeout(2000)
             if await p.locator('.drawer a', has_text='Proposal PDF').count(): break
         await p.screenshot(path='/tmp/j1_proposal.png')
         print('steps:', [ (await x.inner_text()).replace('\n',' | ') for x in await p.locator('.jstep').all()])
-        print('opened at:', await p.locator('.jsec h3').inner_text())
+        print('opened at:', await p.locator('.jsec-h h3').inner_text())
         await p.locator('.jstep', has_text='Project').click(); await p.wait_for_timeout(300)
         await p.locator('.jsec').get_by_role('button', name='Start project').click(); await p.wait_for_timeout(400)
         await p.locator('.sheet input[placeholder="Flat, building, area, city"]').fill('Shankar Nagar, Raipur')

@@ -15,8 +15,8 @@ import { createProject, type ScopeLine } from '../modules/ops.js';
 import { staffState } from '../modules/state.js';
 import { pushTask } from '../modules/tasks.js';
 import { designProposal } from './agent.js';
-import { engine, py, SKILL_DIR } from './engine.js';
-import { designFromMarks, FINISHES, type Marks } from './layout.js';
+import { checkClaudeKey, engine, py, SKILL_DIR } from './engine.js';
+import { designFromMarks, FINISHES, library, type Marks } from './layout.js';
 
 /* Orders: one floor plan + proposal form = one client order with a fixed code (MMS-YYMM-NNNN).
    The code is written on the lead and, when it is won, on the project, so the whole job is found by it.
@@ -28,7 +28,13 @@ const WORK = () => path.resolve(config.PROPOSAL_WORK_DIR || path.join(os.homedir
 const ms = (d: any) => d ? new Date(d).getTime() : null;
 export const RATES_DEFAULT = { wardrobe: 1650, loft: 1200, glass: 350, gstPct: 18, board18: 200, board8: 120 };
 export const MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5'] as const;
-export async function proposalRates(q: Q = db) { return { ...RATES_DEFAULT, model: config.PROPOSAL_MODEL, ...((await one(q, `select value from settings where key = 'proposal_rates'`))?.value || {}) } as typeof RATES_DEFAULT & { model: string }; }
+/** Rates and designer settings. ai = "Auto-read with Claude" is allowed; off unless the owner switches it on, so nothing is sent to Claude and no credits are used. */
+export async function proposalRates(q: Q = db) { return { ...RATES_DEFAULT, model: config.PROPOSAL_MODEL, ai: false, ...((await one(q, `select value from settings where key = 'proposal_rates'`))?.value || {}) } as typeof RATES_DEFAULT & { model: string; ai: boolean }; }
+const AI_OFF = 'Auto-read with Claude is switched off, so no AI credits are used. Mark the walls on the plan: the cabinets, drawings and quotation are made by the house rules.';
+/** Health shows "off" while Claude is switched off (no call is made to Anthropic); the key is checked only when it is on. */
+export async function syncClaudeStatus() {
+  try { if ((await proposalRates()).ai) await checkClaudeKey(config.ANTHROPIC_API_KEY, config.ANTHROPIC_BASE_URL, config.PROPOSAL_MODEL); else engine.claude = 'off'; } catch { engine.claude = 'off'; }
+}
 const seeAll = (p: U) => p.perms.has('admin') || p.perms.has('ops');
 const canCreate = (p: U) => ['crm', 'projects', 'edit', 'ops', 'admin'].some(k => p.perms.has(k as any));
 const ev = (q: Q, orderId: number, text: string, by?: string | null) => q.query('insert into order_events(order_id, text, by_id) values ($1,$2,$3)', [orderId, text, by || null]);
@@ -58,7 +64,8 @@ export function quoteFromJob(job: any, rates: typeof RATES_DEFAULT) {
   for (const r of job.rooms || []) {
     const body = Number(r.body || 2743), loft = Number((r.lofts || [762])[0] || 0);
     for (const run of r.runs || []) {
-      const len = Number(run.wall) - (run.corner && run.name !== 'A' ? 600 : 0);   // the L corner is counted once
+      // each L corner unit is counted once: on the wall that leads it (older jobs: wall A)
+      const len = Number(run.wall) - 600 * (run.cabs || []).filter((c: any) => c.m === 'LC' && !(c.lead ?? run.name === 'A')).length;
       lines.push({ room: r.short || r.name, item: `Wardrobe, wall ${run.name}`, desc: (run.cabs || []).map(MOD).join(', '), size: `${run.wall} x ${body} mm`, qty: sq(len, body), unit: 'sqft', rate: rates.wardrobe });
       if (loft) lines.push({ room: r.short || r.name, item: `Loft, wall ${run.name}`, desc: 'Loft above the wardrobe with openable shutters', size: `${run.wall} x ${loft} mm`, qty: sq(len, loft), unit: 'sqft', rate: rates.loft });
       const gw = (run.cabs || []).filter((c: any) => c.glass).reduce((s: number, c: any) => s + Number(c.w), 0);
@@ -113,6 +120,7 @@ async function planPages(o: any): Promise<{ page: number; w: number; h: number; 
 
 async function designVersion(v: any) {
   const o = await one(db, 'select * from orders where id = $1', [v.order_id]); if (!o) throw new Error('order missing');
+  if (!v.marks && !(await proposalRates()).ai) throw new Error(AI_OFF);
   if (!v.marks && !config.ANTHROPIC_API_KEY) {
     await db.query(`update order_versions set status = 'needs_key', step = '' where id = $1`, [v.id]);
     await db.query(`update orders set status = 'needs_key' where id = $1`, [o.id]);
@@ -144,8 +152,10 @@ async function designVersion(v: any) {
     const out = (r.out + '\n' + r.err).trim();
     if (r.code !== 0 || !fs.existsSync(outBase + '.pdf')) { const k = out.indexOf('REJECTED'); throw new Error(k >= 0 ? 'The design broke a house rule: ' + out.slice(k + 9, k + 500).replace(/\n/g, '; ') : 'The drawing script failed: ' + out.slice(-300)); }
     const nRooms = d.job.rooms.length, nWalls = d.walls.length;
+    const cs = d.layout.flatMap(r => r.corners), nL = cs.filter(c => c.type === 'L').length, nB = cs.length - nL, hand = d.layout.reduce((n, r) => n + r.walls.filter(w => w.manual).length, 0);
+    const extra = [cs.length ? `Corners: ${[nL ? `${nL} L corner unit${nL === 1 ? '' : 's'}` : '', nB ? `${nB} blind corner${nB === 1 ? '' : 's'}` : ''].filter(Boolean).join(', ')}.` : '', hand ? `Cabinets picked by hand on ${hand} wall${hand === 1 ? '' : 's'}.` : ''].filter(Boolean).join(' ');
     res = { job: d.job, walls: d.walls, pages: Number((out.match(/(\d+) pages(?![\s\S]*\d+ pages)/) || [])[1] || 0), turns: 0, tokens: { model: 'rules (no AI)' }, costUsd: 0,
-      summary: `Designed from the marked walls by the house rules: ${nRooms} room${nRooms === 1 ? '' : 's'}, ${nWalls} wall${nWalls === 1 ? '' : 's'}, ${d.job.rooms[0].body} mm wardrobe + ${d.job.rooms[0].lofts[0]} mm loft.${d.notes.length ? '\n' + d.notes.join('\n') : ''}`,
+      summary: `Designed from the marked walls by the house rules: ${nRooms} room${nRooms === 1 ? '' : 's'}, ${nWalls} wall${nWalls === 1 ? '' : 's'}, ${d.job.rooms[0].body} mm wardrobe + ${d.job.rooms[0].lofts[0]} mm loft.${extra ? ' ' + extra : ''}${d.notes.length ? '\n' + d.notes.join('\n') : ''}`,
       questions: ['Confirm every wall length and the ceiling height at site before cutting.', ...(o.form?.notes ? [`Team note to check against the design: ${o.form.notes}`] : [])] };
   } else {
   // 2. the design (Claude + the skill's scripts)
@@ -238,7 +248,7 @@ export async function startOrderRunner() {
   // a restart in the middle of a design: start that design again; a key added since: run the waiting ones
   await db.query(`update order_versions set status = 'queued', step = '' where status = 'running'`);
   await db.query(`update order_versions set extras = '{}'::jsonb where extras::text like '%running%'`);
-  if (config.ANTHROPIC_API_KEY) await db.query(`update order_versions set status = 'queued' where status = 'needs_key'`);
+  if (config.ANTHROPIC_API_KEY && (await proposalRates()).ai) await db.query(`update order_versions set status = 'queued' where status = 'needs_key'`);
   const tick = async () => { try { while (await runNextVersion()) { /* next */ } } catch (e: any) { log.error('order runner', e?.message); } timer = setTimeout(tick, 5000); };
   timer = setTimeout(tick, 3000);
 }
@@ -290,7 +300,7 @@ async function orderDetail(q: Q, p: U, code: string) {
       feedback: project.feedback_rating ? { rating: project.feedback_rating, comment: project.feedback_comment || '', at: ms(project.feedback_at) } : null } : null,
     journey,
     versions: vs.map(v => versionOut(v, o, p)), events: evs.map(e => ({ t: ms(e.created_at), text: e.text, by: e.by_id })),
-    engine: { state: engine.state, key: !!config.ANTHROPIC_API_KEY, note: engine.note || null } };
+    engine: { state: engine.state, key: !!config.ANTHROPIC_API_KEY, ai: (await proposalRates(q)).ai, note: engine.note || null } };
 }
 
 /** Everything after "won" for the job file: items through production, packing, dispatch, fitting; open tasks; complaints. */
@@ -331,12 +341,20 @@ export function scopeFromJob(job: any, quote: any): ScopeLine[] {
 
 /* ---------- routes ---------- */
 const Pt = z.tuple([z.number().min(0).max(20000), z.number().min(0).max(20000)]);
+const SideZ = z.enum(['L', 'R']);
+/** one hand-picked cabinet: a library module by its code (1 to 62), or a corner unit */
+const CabZ = z.object({ m: z.union([z.number().int().min(1).max(62), z.enum(['LC', 'BL', 'BR'])]), w: z.coerce.number().int().min(300).max(1300), glass: z.boolean().optional(), open: z.boolean().optional(),
+  hinge: SideZ.optional(), door: z.coerce.number().int().min(300).max(700).optional(), corner: SideZ.optional() });
+const WallNo = z.number().int().min(0).max(3);
 const MarksZ = z.object({
   ceiling: z.coerce.number().min(2400, 'Ceiling height must be at least 2400 mm.').max(4000),
   rooms: z.array(z.object({
     name: z.string().trim().min(2, 'Name every room.').max(40), page: z.number().int().min(1).max(12), finish: z.enum(FINISHES).default('walnut'), style: z.enum(['balanced', 'hanging', 'storage']).default('balanced'),
-    walls: z.array(z.object({ p1: Pt, p2: Pt, inside: Pt, length: z.coerce.number().min(400, 'A wall must be at least 400 mm.').max(9000), open1: z.boolean().default(false), open2: z.boolean().default(false) })).min(1, 'Mark at least one wall in every room.').max(4),
-    masks: z.array(z.tuple([z.number(), z.number(), z.number(), z.number()])).max(12).default([])
+    walls: z.array(z.object({ p1: Pt, p2: Pt, inside: Pt, length: z.coerce.number().min(400, 'A wall must be at least 400 mm.').max(9000), open1: z.boolean().default(false), open2: z.boolean().default(false),
+      cabs: z.array(CabZ).max(14).optional(), fill: z.tuple([z.coerce.number().int().min(0).max(200), z.coerce.number().int().min(0).max(200)]).optional() })).min(1, 'Mark at least one wall in every room.').max(4),
+    masks: z.array(z.tuple([z.number(), z.number(), z.number(), z.number()])).max(12).default([]),
+    corners: z.array(z.object({ walls: z.tuple([WallNo, WallNo]), type: z.enum(['L', 'blind']), blind: WallNo.optional(), w: z.coerce.number().int().optional(), door: z.coerce.number().int().optional() })).max(6).default([]),
+    trays: z.coerce.number().int().min(0).max(12).optional()
   })).min(1, 'Mark at least one wall.').max(10)
 });
 const FormZ = z.object({
@@ -349,7 +367,7 @@ const FormZ = z.object({
   rooms: z.string().trim().max(300).default(''),
   finishes: z.string().trim().max(300).default(''),
   notes: z.string().trim().max(2000).default(''),
-  mode: z.enum(['ai', 'mark']).default('ai'),
+  mode: z.enum(['ai', 'mark']).default('mark'),
   planRef: z.string().regex(/^upload:[\w-]+\.(pdf|jpg|png|webp)$/, 'Upload the floor plan first.'),
   planName: z.string().max(200).default('')
 });
@@ -360,6 +378,7 @@ export function orderRoutes(r: Router) {
   r.post('/api/v1/orders', staff(), async ctx => {
     const p = userOf(ctx); if (!canCreate(p)) throw forbidden();
     const b = parse(FormZ, ctx.body);
+    if (b.mode === 'ai' && !(await proposalRates()).ai) throw bad(AI_OFF);
     const phone = b.phone ? normPhone(b.phone) : ''; if (b.phone && !phone) throw bad('Enter a 10-digit mobile number, or leave it empty.');
     const up = await one(db, 'select owner_id from uploads where id = $1', [b.planRef.slice(7)]); if (!up) throw bad('Upload the floor plan again.');
     const out = await tx(async q => {
@@ -390,6 +409,8 @@ export function orderRoutes(r: Router) {
   /* a new version: what to change (or a retry of a failed one) */
   r.post('/api/v1/orders/:code/versions', staff(), async ctx => {
     const p = userOf(ctx); const b = parse(z.object({ request: z.string().trim().max(2000).default(''), retry: z.boolean().default(false), auto: z.boolean().default(false), marks: MarksZ.optional() }), ctx.body);
+    const ai = (await proposalRates()).ai;
+    if (!b.marks && !b.retry && (b.request || b.auto) && !ai) throw bad(AI_OFF);
     if (b.marks) {   // check the marked walls now, so a wrong length is reported on the marking screen and not as a failed version
       const o0 = await orderFor(db, p, ctx.params.code); const pages = await planPages(o0);
       try { designFromMarks(b.marks as Marks, { client: o0.client_name, project: '', pageSize: n => { const pg = pages.find(x => x.page === n); if (!pg) throw new Error(`The plan has no page ${n}.`); return pg; } }); }
@@ -399,8 +420,14 @@ export function orderRoutes(r: Router) {
       const o = await orderFor(q, p, ctx.params.code);
       await q.query('select id from orders where id = $1 for update', [o.id]);
       if (await one(q, `select 1 from order_versions where order_id = $1 and status in ('queued','running')`, [o.id])) throw bad('A version is being designed already. Wait for it to finish.');
-      const lastV = await one(q, 'select version, status from order_versions where order_id = $1 order by version desc limit 1', [o.id]);
+      const lastV = await one(q, 'select version, status, marks is not null marked from order_versions where order_id = $1 order by version desc limit 1', [o.id]);
+      if (b.marks && lastV?.status === 'failed') {   // a failed version made nothing: the corrected walls take its number
+        await q.query(`update order_versions set status = 'queued', error = '', step = '', request = '', marks = $3, created_by = $4, created_at = now() where order_id = $1 and version = $2`, [o.id, lastV.version, JSON.stringify(b.marks), p.user.id]);
+        await q.query(`update orders set status = 'designing', updated_at = now() where id = $1`, [o.id]);
+        await ev(q, o.id, `V${lastV.version}: walls marked again by ${p.user.name}`, p.user.id); return { version: lastV.version };
+      }
       if (b.retry && lastV && ['failed', 'needs_key'].includes(lastV.status)) {
+        if (!lastV.marked && !ai) throw bad(AI_OFF);
         await q.query(`update order_versions set status = 'queued', error = '', step = '' where order_id = $1 and version = $2`, [o.id, lastV.version]);
         await q.query(`update orders set status = 'designing', updated_at = now() where id = $1`, [o.id]);
         await ev(q, o.id, `V${lastV.version} started again`, p.user.id); return { version: lastV.version };
@@ -415,12 +442,24 @@ export function orderRoutes(r: Router) {
     setTimeout(() => void runNextVersion(), 50);
     return done(ctx, out);
   });
+  /* what the house rules make of the marked walls, without drawing anything: corners found, cabinets and fillers per wall, and anything that breaks a rule.
+     The marking screen shows this so the team can change cabinets by code before the proposal is drawn. */
+  r.post('/api/v1/orders/:code/layout', staff(), async ctx => {
+    const p = userOf(ctx); const b = parse(z.object({ marks: MarksZ }), ctx.body);
+    const o = await orderFor(db, p, ctx.params.code); const pages = await planPages(o);
+    try {
+      const d = designFromMarks(b.marks as Marks, { client: o.client_name, project: '', pageSize: n => { const pg = pages.find(x => x.page === n); if (!pg) throw new Error(`The plan has no page ${n}.`); return pg; } }, { preview: true });
+      return { rooms: d.layout, notes: d.notes, problems: d.problems };
+    } catch (e: any) { throw bad(e.message); }
+  });
+  /* the wardrobe library: every internal module by code, what is inside, where it may be used, and its drawing */
+  r.get('/api/v1/wardrobe-library', staff(), async () => ({ library: library() }));
   /* the plan as page images for the wall-marking screen, with the last marks to start from */
   r.get('/api/v1/orders/:code/plan', staff(), async ctx => {
     const p = userOf(ctx); const o = await orderFor(db, p, ctx.params.code);
     const pages = await planPages(o);
     const last = await one(db, 'select marks from order_versions where order_id = $1 and marks is not null order by version desc limit 1', [o.id]);
-    return { pages: pages.map(x => ({ page: x.page, w: x.w, h: x.h, url: signedFileUrl(x.ref, 3600 * 12) })), marks: last?.marks || null, ceiling: o.form?.ceiling || '', finishes: FINISHES };
+    return { pages: pages.map(x => ({ page: x.page, w: x.w, h: x.h, url: signedFileUrl(x.ref, 3600 * 12) })), marks: last?.marks || null, ceiling: o.form?.ceiling || '', finishes: FINISHES, client: o.client_name };
   });
   /* make the DXF, or the material sheet + cutting layouts, for a ready version */
   r.post('/api/v1/orders/:code/versions/:v/generate', staff(), async ctx => {
@@ -482,10 +521,11 @@ export function orderRoutes(r: Router) {
   r.get('/api/v1/settings/proposal-rates', staff(), async () => ({ rates: await proposalRates() }));
   r.put('/api/v1/settings/proposal-rates', staff('admin'), async ctx => {
     const n = z.coerce.number().min(0).max(1e6);
-    const b = parse(z.object({ wardrobe: n, loft: n, glass: n, gstPct: z.coerce.number().min(0).max(28), board18: n, board8: n, model: z.enum(MODELS) }).partial(), ctx.body);
-    const rates = { ...(await proposalRates()), ...b };
+    const b = parse(z.object({ wardrobe: n, loft: n, glass: n, gstPct: z.coerce.number().min(0).max(28), board18: n, board8: n, model: z.enum(MODELS), ai: z.boolean() }).partial(), ctx.body);
+    const before = await proposalRates(), rates = { ...before, ...b };
     await db.query(`insert into settings(key, value) values ('proposal_rates', $1) on conflict (key) do update set value = excluded.value`, [JSON.stringify(rates)]);
-    await audit(db, userOf(ctx), 'settings', 'Proposal rates changed', 'settings', 'proposal_rates', rates);
+    await audit(db, userOf(ctx), 'settings', before.ai !== rates.ai ? `Auto-read with Claude switched ${rates.ai ? 'on' : 'off'}` : 'Proposal rates changed', 'settings', 'proposal_rates', rates);
+    if (before.ai !== rates.ai) { if (config.NODE_ENV === 'test') engine.claude = rates.ai ? engine.claude : 'off'; else void syncClaudeStatus(); if (rates.ai && config.ANTHROPIC_API_KEY) await db.query(`update order_versions set status = 'queued' where status = 'needs_key'`); }
     return { ok: true, rates };
   });
 }

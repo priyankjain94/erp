@@ -10,7 +10,9 @@ async def main():
         await p.get_by_placeholder('10-digit mobile').fill('9000000001'); await p.get_by_role('button', name='Send OTP on WhatsApp').click(); await p.wait_for_timeout(700)
         c = re.search(r'(\d{4})', await p.locator('.banner.warn').inner_text()).group(1)
         await p.locator('input[maxlength="8"]').fill(c); await p.get_by_role('button', name='Log in').click(); await p.wait_for_timeout(1800)
-        await p.goto(BASE + '/#orders'); await p.wait_for_timeout(1000)
+        # Claude is off by default since v1.24: the owner switches auto-read on first
+        tok = login('9000000001'); print('claude on:', api('PUT', '/settings/proposal-rates', {'ai': True}, tok)['rates']['ai'])
+        await p.goto(BASE + '/#orders'); await p.reload(); await p.wait_for_timeout(1800)
         print('nav has Orders:', await p.locator('.rail nav button', has_text='Orders').count())
         await p.screenshot(path='/tmp/o1_empty.png')
         await p.get_by_role('button', name='New order').click(); await p.wait_for_timeout(400)
@@ -18,6 +20,7 @@ async def main():
         await p.locator('.sheet input[type=file]').set_input_files(PLAN); await p.wait_for_timeout(1200)
         await p.get_by_placeholder('e.g. Rohit Sharma').fill('Rohit Sharma')
         await p.get_by_placeholder('10-digit number').fill('9811188001')
+        await p.get_by_role('radio', name=re.compile('Auto-read with Claude')).click(); await p.wait_for_timeout(200)
         await p.locator('.sheet select').nth(1).select_option(label='9 ft (2700)')
         await p.get_by_placeholder(re.compile('Master bedroom, kids room')).fill('Master bedroom, kids room')
         await p.screenshot(path='/tmp/o2_form.png')
@@ -34,7 +37,7 @@ async def main():
         href = await p.locator('.drawer a', has_text='Proposal PDF').get_attribute('href')
         r = await p.request.get(BASE + href); print('pdf:', r.status, r.headers.get('content-type'), len(await r.body()))
         await p.locator('.drawer').get_by_role('button', name='Show quotation lines').click(); await p.wait_for_timeout(300)
-        await p.locator('.drawer textarea').fill('Use light oak in the master and add a dressing mirror'); await p.get_by_role('button', name='Make V2').click(); await p.wait_for_timeout(2000)
+        await p.locator('.drawer textarea').fill('Use light oak in the master and add a dressing mirror'); await p.get_by_role('button', name='Make V2 with Claude').click(); await p.wait_for_timeout(2000)
         await p.screenshot(path='/tmp/o5_v2.png', full_page=True)
         for i in range(40):
             await p.wait_for_timeout(3000)
@@ -53,5 +56,6 @@ async def main():
         # mobile width
         m = await new_page(b, 390, 844); await m.goto(BASE + '/'); await m.wait_for_timeout(300)
         print('errors:', p.errs)
+        print('claude off again:', api('PUT', '/settings/proposal-rates', {'ai': False}, tok)['rates']['ai'] is False)
         await b.close()
 asyncio.run(main())

@@ -33,6 +33,7 @@ def load(path):
             for c in q["cabs"]:
                 d=dict(m=c["m"],w=c["w"]); m=str(c["m"]); 
                 if m in("BL","BR"): d.update(door=c.get("door",590),hinge="R" if m=="BL" else "L")
+                if m=="LC": d.update({kk:c[kk] for kk in("corner","lead","pair") if kk in c})
                 elif m!="LC" and c["w"]<=600: d["doors"]=1
                 if c.get("open"): d["open"]=True
                 if c.get("glass"): d["shutter"]="EPONA"

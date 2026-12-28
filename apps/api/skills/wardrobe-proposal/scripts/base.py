@@ -23,7 +23,7 @@ def leaves(r):
     for c in r["cabs"]:
         w=c["w"]
         if c.get("open"): o+=[(u,u+w,"",0)]
-        elif c["m"]=="LC": o+=[(u,u+w-600,"L",1),(u+w-600,u+w,"",0)] if r["corner"]=="R" else [(u,u+600,"",0),(u+600,u+w,"R",1)]
+        elif c["m"]=="LC": o+=[(u,u+w-600,"L",1),(u+w-600,u+w,"",0)] if (c.get("corner") or r["corner"])=="R" else [(u,u+600,"",0),(u+600,u+w,"R",1)]
         elif c["m"]=="BL": o+=[(u,u+w-c["door"],"",0),(u+w-c["door"],u+w,"R",1)]
         elif c["m"]=="BR": o+=[(u,u+c["door"],"L",1),(u+c["door"],u+w,"",0)]
         elif w<=600: o+=[(u,u+w,c.get("hinge") or ("R" if r.get("corner")=="L" else "L"),1)]
@@ -56,8 +56,8 @@ def plan(room,k):
         for c in r["cabs"]:
             w=c["w"]
             if c["m"]=="LC":
-                if r["name"]=="A":
-                    A=(lambda a:u+w-a) if r["corner"]=="R" else (lambda a:u+a)
+                if c.get("lead",r["name"]=="A"):   # one wall of each corner pair draws the L
+                    A=(lambda a:u+w-a) if (c.get("corner") or r["corner"])=="R" else (lambda a:u+a)
                     D.pl([P(A(0),0),P(A(w),0),P(A(w),600),P(A(600),600),P(A(600),w),P(A(0),w),P(A(0),0)],"CARCASS"); tx(A(330),330,"L CORNER",1.6)
             else:
                 box(u,u+w,0,600,"CARCASS"); tx(u+w/2,300,W.label(c).replace(" CORNER",""),1.6)

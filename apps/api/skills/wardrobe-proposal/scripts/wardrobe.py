@@ -202,8 +202,8 @@ def internal(run,k):
     for i,c in enumerate(run["cabs"]):
         w=c["w"]
         if c["m"]=="LC":
-            v=w-600; vis=x if run["corner"]=="R" else x+600; hid=x+v if run["corner"]=="R" else x
-            c["log"]=cabinet(D,dict(m="LC",w=v),vis,run["body"],run["loft"],run["corner"],tk(w))
+            cn=c.get("corner") or run["corner"]; v=w-600; vis=x if cn=="R" else x+600; hid=x+v if cn=="R" else x
+            c["log"]=cabinet(D,dict(m="LC",w=v),vis,run["body"],run["loft"],cn,tk(w))
             D.rect(hid,0,600,H,"CARCASS"); D.hatch(hid,0,600,H,110); D.mask(hid+235,H/2-800,105,1600); D.text(hid+300,H/2,"CORNER UNIT RETURN (600 DEEP)",1.7,rot=90,bold=True)
         else: c["log"]=cabinet(D,c,x,run["body"],run["loft"])
         D.text(x+w/2,H+2.2*k,f"{c['id']}   {label(c)}",2.0,red=True,bold=True); x+=w
@@ -218,7 +218,7 @@ def external(run,k):
     for i,c in enumerate(run["cabs"]):
         w=c["w"]; n=c.get("doors",2); e=extdr(c); a,dw,nn=x,w,n; keep=len(D.p)
         if c["m"]=="LC":
-            a=x if run["corner"]=="R" else x+600; dw=w-600; nn=1; hid=x+dw if run["corner"]=="R" else x
+            cn=c.get("corner") or run["corner"]; a=x if cn=="R" else x+600; dw=w-600; nn=1; hid=x+dw if cn=="R" else x
             D.rect(hid,0,600,H,"CARCASS"); D.hatch(hid,0,600,H,110); D.mask(hid+235,H/2-800,105,1600); D.text(hid+300,H/2,"CORNER UNIT RETURN (600 DEEP)",1.7,rot=90,bold=True)
         if c["m"] in("BL","BR"):
             dw=c["door"]; a=x+(w-dw if c["m"]=="BL" else 0); nn=1; D.rect(x if c["m"]=="BL" else x+dw,SK,w-dw,B-SK,"CARCASS"); D.text((x if c["m"]=="BL" else x+dw)+(w-dw)/2,B/2,"BLIND PANEL",1.7,rot=90)
@@ -226,7 +226,7 @@ def external(run,k):
         if e:
             m=[float(q.split(":")[1]) for q in split(mod(c)["full"] or mod(c)["low"],' ') if q[0]=="e"]
             for q in m: D.rect(x+1.5,z+1.5,w-3,q-3,"SHUTTER"); D.rect(x+w/2-100,z+q-45,200,12,"HANDLE",fill=True); z+=q
-        hg=c.get("hinge","L" if run.get("corner")!="L" else "R")
+        hg=c.get("hinge",("L" if (c.get("corner") or run.get("corner"))!="L" else "R") if c["m"]=="LC" else ("L" if run.get("corner")!="L" else "R"))
         if not run.get("sliding"): shutters.draw(D,c["shutter"],a,z,dw,B-z,nn,hinge=hg)
         z_=B
         if c.get("open"): D.p=D.p[:keep]; cabinet(D,c,x,B,L)
@@ -319,14 +319,14 @@ def sched(run,loft):
 HD=["CAB","MODULE","W x H x D (mm)","LOFT H","LEAVES","SHUTTER","SHELF THK","INTERNALS (clear mm)","CAT. PAGE"]; WS=[14,38,46,18,26,28,28,160,20]
 SC=[10,15,20,25,30,40,50]
 def prep(job):
-    ids=iter("ABCDEFGHIJKLMNOPQRSTUVWXYZ"); lc=None
+    ids=iter("ABCDEFGHIJKLMNOPQRSTUVWXYZ"); lc={}   # the two halves of one corner unit ('pair') share an id
     for r in job["runs"]:
         r.setdefault("body",BODY); r.setdefault("loft",r["height"]-r["body"]); r.setdefault("fill",[0,0])
         for c in r["cabs"]:
-            c["m"]=str(c["m"]); c.setdefault("shutter",r.get("shutter","PLAIN"))
-            if c["m"]=="LC" and lc: c["id"]=lc
+            c["m"]=str(c["m"]); c.setdefault("shutter",r.get("shutter","PLAIN")); pk=c.get("pair",0)
+            if c["m"]=="LC" and pk in lc: c["id"]=lc[pk]
             else: c["id"]=next(ids)
-            if c["m"]=="LC": lc=c["id"]
+            if c["m"]=="LC": lc[pk]=c["id"]
     W=[]
     for r in job["runs"]: W+=validate(r,job)
     return list(dict.fromkeys(W))

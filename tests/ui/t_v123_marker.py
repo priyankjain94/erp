@@ -35,10 +35,10 @@ async def main():
         print('version:', (await p.locator('.jsec .panel').first.inner_text())[:260].replace('\n', ' | '))
         href = await p.locator('.drawer a', has_text='Proposal PDF').get_attribute('href'); r = await p.request.get(BASE + href); open('/tmp/m_out.pdf', 'wb').write(await r.body()); print('pdf', r.status, len(await r.body()))
         # change by marking: marks come back
-        await p.get_by_role('button', name=re.compile('change the walls')).click(); await p.wait_for_timeout(2500)
+        await p.get_by_role('button', name='Change walls or cabinets').click(); await p.wait_for_timeout(2500)
         print('rooms prefilled:', await p.locator('.mk-room').count()); await p.keyboard.press('Escape'); await p.wait_for_timeout(500); await p.screenshot(path='/tmp/m_esc.png')
         m = await new_page(b, 390, 844); await login(m); code = (await p.locator('.drawer h2.mono').inner_text()).strip()
-        await m.goto(BASE + f'/#orders/{code}'); await m.wait_for_timeout(1500); await m.locator('.jstep').nth(1).click(); await m.wait_for_timeout(300); await m.get_by_role('button', name=re.compile('change the walls')).click(); await m.wait_for_timeout(2500); await m.screenshot(path='/tmp/m5_mobile.png')
+        await m.goto(BASE + f'/#orders/{code}'); await m.wait_for_timeout(1500); await m.locator('.jstep').nth(1).click(); await m.wait_for_timeout(300); await m.get_by_role('button', name='Change walls or cabinets').click(); await m.wait_for_timeout(2500); await m.screenshot(path='/tmp/m5_mobile.png')
         print('errors:', [e for e in p.errs if 'ERR_FAILED' not in e and '401' not in e])
         await b.close()
 asyncio.run(main())

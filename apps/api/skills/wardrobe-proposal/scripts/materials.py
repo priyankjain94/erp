@@ -19,7 +19,7 @@ for ri,room in enumerate(A.rooms):
     HS=[(JO-SK,"lower")]+([(UP,"upper")] if UP else [])
     for r in room[6]:
         assert len(lf)==1,"one loft tier only"; r["lofts"]=lf; r["loft"]=Lh; r["body"]=BD; r["tall"]=True; r["height"]=BD+Lh
-    W.prep(dict(project="",room=room[0],runs=room[6])); F=FIN[ri]; seen=False
+    W.prep(dict(project="",room=room[0],runs=room[6])); F=FIN[ri]; seen=set()
     for r in room[6]:
         wall=f"{RN[ri]} {r['name']}"
         for ci,c in enumerate(r["cabs"]):
@@ -31,8 +31,8 @@ for ri,room in enumerate(A.rooms):
             def leaf(lw,n=1,kind="Shutter"):
                 for h,t in((JO-SK-3,"lower"),(UP-1,"upper"),(Lh-3,"loft")): h>0 and add(F,wall,cab,f"{kind}, {t}",h,lw-3,n,e(h,lw-3,4))
             if m=="LC":
-                if seen: continue
-                seen=True; side(2)
+                if c.get("pair",0) in seen: continue
+                seen.add(c.get("pair",0)); side(2)
                 for t in["Bottom","Fixed shelf","Top"]+(["Shelf at 2100"] if UP else [])+(["Loft top"] if BOX else []): add(C,wall,cab,t+", long leg",w-36,D,1,.5); add(C,wall,cab,t+", short leg",w-600-18,D,1,.5); mf(wall,"L corner panels",8)
                 for ww in(w,w-8):
                     for h,t in HS+([(Lh,"loft")] if BOX else []): add(B,wall,cab,"Back, "+t,h,ww)

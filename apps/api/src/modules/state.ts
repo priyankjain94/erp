@@ -8,7 +8,7 @@ import { stageTargets, taskTemplates } from './tasks.js';
 import { loadDrafts } from './workflow.js';
 import { partnerStats } from './business.js';
 import { customerTickets, loadTickets } from './support.js';
-import { loadOrders } from '../proposals/orders.js';
+import { loadOrders, proposalRates } from '../proposals/orders.js';
 
 const ms = (d: Date | string | null) => d ? new Date(d).getTime() : null;
 const group = <T extends Record<string, any>>(rows: T[], key: string) => {
@@ -194,7 +194,7 @@ export async function staffState(p: Extract<Principal, { type: 'user' }>, q: Q =
         return { id: a.id, fam: a.fam, name: a.name, when: a.when_text, then: a.then_text, on: a.enabled && d?.built !== false && approved !== false, runs: a.runs, tpl: d?.tpl || null, to: d?.to || null, built: d?.built !== false, approved }; })
     };
   }
-  const settings = { stageTargets: stageT, taskTemplates: taskT };
+  const settings = { stageTargets: stageT, taskTemplates: taskT, proposalAi: (await proposalRates(q)).ai };
   return { erp: { me, projects, items, tasks, users, roles, audit, accessRequests, tickets, settings, drafts, orders }, crm, server: { wa } };
 }
 

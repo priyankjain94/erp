@@ -1080,7 +1080,14 @@ test('31. orders: floor plan → fixed order code, lead, Claude designer drives 
   const slot = await api('POST', '/api/v1/uploads', { contentType: 'application/pdf', size: pdf.length }, T.owner);
   assert.equal((await fetch(base + slot.uploadUrl, { method: 'PUT', body: pdf })).status, 200);
   assert.equal((await api('POST', '/api/v1/orders', { client: 'R', planRef: slot.ref }, T.owner)).status, 400, 'client name needed');
-  const made = await api('POST', '/api/v1/orders', { client: 'Rohit Test', phone: '98111 77001', city: 'Raipur', ceiling: '9 ft', rooms: 'Master bedroom', planRef: slot.ref, planName: 'plan.pdf' }, T.owner);
+  // Claude is off until the owner switches it on: nothing is sent to Anthropic, and the Claude ways of ordering are refused
+  const offMsg = (r: any) => r.error?.message || r.message || JSON.stringify(r);
+  assert.equal((await api('GET', '/api/v1/settings/proposal-rates', undefined, T.owner)).rates.ai, false, 'off by default');
+  const refused = await api('POST', '/api/v1/orders', { client: 'Rohit Test', planRef: slot.ref, mode: 'ai' }, T.owner);
+  assert.equal(refused.status, 400); assert.match(offMsg(refused), /switched off/);
+  assert.equal((await api('PUT', '/api/v1/settings/proposal-rates', { ai: true }, T.owner)).rates.ai, true);
+  assert.equal((await api('GET', '/api/v1/state', undefined, T.owner)).erp.settings.proposalAi, true, 'the screens know Claude is on');
+  const made = await api('POST', '/api/v1/orders', { client: 'Rohit Test', phone: '98111 77001', city: 'Raipur', ceiling: '9 ft', rooms: 'Master bedroom', planRef: slot.ref, planName: 'plan.pdf', mode: 'ai' }, T.owner);
   assert.ok(made.ok, JSON.stringify(made)); assert.match(made.code, /^MMS-\d{4}-0001$/);
   assert.equal((await api('POST', '/api/v1/orders', { client: 'Rohit Test', planRef: slot.ref }, T.owner)).status, 409, 'same plan twice is one order');
   const listed = made.state.erp.orders.find((o: any) => o.code === made.code);
@@ -1199,6 +1206,77 @@ test('31. orders: floor plan → fixed order code, lead, Claude designer drives 
   const mdet = (await api('GET', `/api/v1/orders/${mk.code}`, undefined, T.owner)).order;
   assert.equal(mdet.versions[0].marked, true); assert.equal(mdet.status, 'ready');
   assert.ok((await api('GET', `/api/v1/orders/${mk.code}/plan`, undefined, T.owner)).marks.rooms.length === 2, 'marks come back for the next version');
+  // v1.24: corners, the wardrobe library and hand-picked cabinets, all by code
+  const lib = (await api('GET', '/api/v1/wardrobe-library', undefined, T.owner)).library;
+  assert.equal(lib.modules.length, 62); assert.deepEqual(lib.corners.map((c: any) => c.code), ['LC', 'BL/BR']);
+  const m21 = lib.modules.find((m: any) => m.code === 21); assert.equal(m21.name, 'HW 21'); assert.equal(m21.trays, 1); assert.equal(m21.ok['2100'].S, undefined, 'drawers: never a one-door cabinet');
+  assert.equal(lib.modules.find((m: any) => m.code === 59).ok['2100'].S.plain, true); assert.ok(m21.draw['2100'].D.r.length > 5, 'drawing for the preview');
+  const slot3 = await api('POST', '/api/v1/uploads', { contentType: 'application/pdf', size: pdf.length }, T.owner);
+  await fetch(base + slot3.uploadUrl, { method: 'PUT', body: Buffer.concat([pdf, Buffer.from('\n%corner')]) });
+  const ck = await api('POST', '/api/v1/orders', { client: 'Kiran Corner', phone: '98111 77003', city: 'Raipur', planRef: slot3.ref, planName: 'plan.pdf' }, T.owner);
+  assert.ok(ck.ok, JSON.stringify(ck)); assert.equal(ck.state.erp.orders.find((o: any) => o.code === ck.code).status, 'marking', 'marking is the default way now');
+  const wallB = { p1: [634.8, 205], p2: [634.6, 603.9], inside: [420, 400], length: 3900 };
+  const room = (extra: any = {}, wa: any = wallA, wb: any = wallB) => ({ ceiling: 2700, rooms: [{ name: 'Master bedroom', page: 1, finish: 'walnut', style: 'balanced', walls: [wa, wb], ...extra }] });
+  // two marked walls that meet: one shared L corner unit
+  const lay = await api('POST', `/api/v1/orders/${ck.code}/layout`, { marks: room() }, T.owner);
+  assert.ok(lay.rooms, JSON.stringify(lay)); assert.deepEqual(lay.problems, []);
+  const lc = lay.rooms[0].corners[0]; assert.deepEqual([lc.walls, lc.ends, lc.type], [[0, 1], ['R', 'L'], 'L']);
+  const [la, lb] = lay.rooms[0].walls; assert.deepEqual(la.ends, ['wall', 'LC']); assert.deepEqual(lb.ends, ['LC', 'wall']);
+  assert.equal(la.cabs.at(-1).m, 'LC'); assert.equal(lb.cabs[0].m, 'LC'); assert.equal(la.cabs.at(-1).w, lb.cabs[0].w); assert.equal(la.fill[1], 0); assert.equal(lb.fill[0], 0);
+  for (const w of [la, lb]) assert.equal(w.cabs.reduce((t: number, c: any) => t + c.w, 0) + w.fill[0] + w.fill[1], w.length);
+  assert.equal(lay.rooms[0].trays, 4);
+  // a blind corner instead: wall A runs into the corner, wall B starts 600 in front of it
+  const blind = await api('POST', `/api/v1/orders/${ck.code}/layout`, { marks: room({ corners: [{ walls: [0, 1], type: 'blind', blind: 0 }] }) }, T.owner);
+  const [ba, bb] = blind.rooms[0].walls; assert.deepEqual(ba.ends, ['wall', 'blind']); assert.deepEqual(bb.ends, ['butt', 'wall']); assert.equal(bb.run, 3300);
+  assert.equal(ba.cabs.at(-1).m, 'BR'); assert.ok(ba.cabs.at(-1).w - ba.cabs.at(-1).door >= 600, 'the blind part covers the other wall');
+  assert.equal(bb.cabs.reduce((t: number, c: any) => t + c.w, 0) + bb.fill[0] + bb.fill[1], 3300);
+  // cabinets picked by code: a wrong pick is explained, a tray count off the house rule needs a yes
+  const pickA = JSON.parse(JSON.stringify(la.cabs)), pickB = JSON.parse(JSON.stringify(lb.cabs));
+  const hand = (a: any, b: any, extra: any = {}) => room(extra, { ...wallA, cabs: a, fill: la.fill }, { ...wallB, cabs: b, fill: lb.fill });
+  const k21 = pickA.findIndex((c: any) => c.m === 21); assert.ok(k21 >= 0);
+  const wrong = JSON.parse(JSON.stringify(pickA)); const ks = wrong.findIndex((c: any) => c.w < 600); if (ks >= 0) wrong[ks].m = 21; else wrong[k21].w = 500;
+  const w1 = await api('POST', `/api/v1/orders/${ck.code}/versions`, { marks: hand(wrong, pickB) }, T.owner);
+  assert.equal(w1.status, 400); assert.match(offMsg(w1), /HW 21 cannot be a one-door cabinet \(no drawers at 600 or less\)/);
+  pickA[k21] = { m: 4, w: pickA[k21].w, glass: true };
+  const w2 = await api('POST', `/api/v1/orders/${ck.code}/versions`, { marks: hand(pickA, pickB) }, T.owner);
+  assert.equal(w2.status, 400); assert.match(offMsg(w2), /3 accessory trays[\s\S]*house rule is 4/);
+  const pv = await api('POST', `/api/v1/orders/${ck.code}/layout`, { marks: hand(pickA, pickB) }, T.owner);
+  assert.equal(pv.rooms[0].trays, 3); assert.ok(pv.problems.length === 1 && pv.rooms[0].walls.every((w: any) => w.manual));
+  const nC = calls.length;
+  const hv = await api('POST', `/api/v1/orders/${ck.code}/versions`, { marks: hand(pickA, pickB, { trays: 3 }) }, T.owner);
+  assert.equal(hv.version, 1, JSON.stringify(hv));
+  assert.equal(await orders.runNextVersion(), true);
+  const hver = await q1(`select v.* from order_versions v join orders o on o.id = v.order_id where o.code = $1`, [ck.code]);
+  assert.equal(hver.status, 'ready', hver.error); assert.equal(calls.length, nC, 'no Claude call'); assert.equal(Number(hver.cost_usd), 0);
+  const hr = hver.job.rooms[0];
+  assert.equal(hr.trays, 3); assert.deepEqual(hr.runs[0].cabs[k21], { m: 4, w: pickA[k21].w, glass: true });
+  const lcA = hr.runs[0].cabs.at(-1), lcB = hr.runs[1].cabs[0];
+  assert.deepEqual([lcA.m, lcA.corner, lcA.pair, lcA.lead], ['LC', 'R', 1, true]); assert.deepEqual([lcB.m, lcB.corner, lcB.pair, lcB.lead], ['LC', 'L', 1, false]);
+  assert.deepEqual(hr.runs[1].at, [634.7, 205], 'wall B starts at the corner'); assert.ok(Math.abs(hr.runs[0].at[0] + 4200 / hr.mm_per_px - 634.7) < 0.2, 'wall A ends at the same corner');
+  assert.match(hver.summary, /1 L corner unit/); assert.match(hver.summary, /picked by hand on 2 walls/);
+  const sqft = (a: number, b: number) => Math.round(a * b / 92903.04 * 100) / 100;
+  assert.equal(hver.quote.lines.find((l: any) => l.item === 'Wardrobe, wall A').qty, sqft(4200, 2100)); assert.equal(hver.quote.lines.find((l: any) => l.item === 'Wardrobe, wall B').qty, sqft(3300, 2100), 'the corner unit is priced once');
+  // a failed version made nothing: marking again takes its number
+  await M.db.pool.query(`update order_versions set status = 'failed', error = 'test' where id = $1`, [hver.id]);
+  const again = await api('POST', `/api/v1/orders/${ck.code}/versions`, { marks: room({ corners: [{ walls: [0, 1], type: 'blind', blind: 1 }] }) }, T.owner);
+  assert.equal(again.version, 1); assert.equal(await orders.runNextVersion(), true);
+  const bver = await q1(`select v.* from order_versions v join orders o on o.id = v.order_id where o.code = $1`, [ck.code]);
+  assert.equal(bver.status, 'ready', bver.error); assert.equal(bver.job.rooms[0].runs[1].cabs[0].m, 'BL'); assert.equal(bver.job.rooms[0].runs[0].wall, 3600); assert.match(bver.summary, /1 blind corner/);
+  // a U: three walls, a corner unit at each end of the middle wall; the skill's script draws both
+  const wallL = { p1: [204.7, 603.9], p2: [204.7, 204.7], inside: [420, 400], length: 3900 };
+  const u = await api('POST', `/api/v1/orders/${ck.code}/versions`, { marks: { ceiling: 3200, rooms: [{ name: 'Master bedroom', page: 1, finish: 'white', style: 'storage', walls: [wallL, wallA, wallB] }] } }, T.owner);
+  assert.equal(u.version, 2, JSON.stringify(u)); assert.equal(await orders.runNextVersion(), true);
+  const uver = await q1(`select v.* from order_versions v join orders o on o.id = v.order_id where o.code = $1 and v.version = 2`, [ck.code]);
+  assert.equal(uver.status, 'ready', uver.error); assert.match(uver.summary, /2 L corner units/); assert.equal(uver.job.rooms[0].body, 2743);
+  const [ul, um, ur] = uver.job.rooms[0].runs;
+  assert.deepEqual([um.cabs[0].m, um.cabs[0].corner, um.cabs[0].pair, um.cabs.at(-1).m, um.cabs.at(-1).corner, um.cabs.at(-1).pair], ['LC', 'L', 1, 'LC', 'R', 2]);
+  assert.deepEqual([ul.cabs.at(-1).m, ul.cabs.at(-1).pair, ur.cabs[0].m, ur.cabs[0].pair], ['LC', 1, 'LC', 2]); assert.deepEqual(um.fill, [0, 0]);
+  assert.equal(uver.quote.lines.filter((l: any) => l.item.startsWith('Wardrobe')).reduce((t: number, l: any) => t + l.qty, 0), Math.round((sqft(3900, 2743) + sqft(4200 - 600, 2743) + sqft(3900 - 600, 2743)) * 100) / 100, 'each corner unit priced once');
+  // switched off again: change requests in words and auto-read are refused, marking still works
+  assert.equal((await api('PUT', '/api/v1/settings/proposal-rates', { ai: false }, T.owner)).rates.ai, false);
+  for (const body of [{ request: 'Make it greige' }, { auto: true }]) { const r = await api('POST', `/api/v1/orders/${ck.code}/versions`, body, T.owner); assert.equal(r.status, 400); assert.match(offMsg(r), /switched off/); }
+  assert.equal((await api('GET', `/api/v1/orders/${ck.code}`, undefined, T.owner)).order.engine.ai, false);
+  assert.equal(calls.length, nC, 'still no Claude call');
   // rates are the owner's to set
   assert.equal((await api('PUT', '/api/v1/settings/proposal-rates', { wardrobe: 1800 }, other)).status, 403);
   assert.equal((await api('PUT', '/api/v1/settings/proposal-rates', { wardrobe: 1800 }, T.owner)).rates.wardrobe, 1800);

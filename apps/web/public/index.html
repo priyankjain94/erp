@@ -657,6 +657,33 @@ td .inline{flex-wrap:nowrap;white-space:nowrap}
 .mk-warn{color:var(--red);font-size:12.5px;margin:6px 0 0}
 .mk-foot{position:sticky;bottom:0;background:var(--surface);border-top:2px solid var(--ink);margin:16px -16px 0;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto}
 @media (max-width:860px){.mk-body{grid-template-columns:minmax(0,1fr);grid-template-rows:52vh minmax(0,1fr)}.mk-side{border-left:0;border-top:2px solid var(--ink)}}
+/* v1.24: corners, cabinets by code, wardrobe library */
+.mk-steps{display:inline-flex;border:1.5px solid var(--ink)}.mk-steps button{border:0;background:var(--surface);color:var(--ink);padding:7px 14px;font-weight:600;font-size:12.5px}.mk-steps button+button{border-left:1.5px solid var(--ink)}
+.mk-steps button[aria-selected="true"]{background:var(--ink);color:#fff}.mk-steps button:disabled{opacity:.4;cursor:not-allowed}
+.mk-note{display:block;color:var(--muted);font-size:12.5px;line-height:1.4;margin:6px 0 0;text-transform:none;letter-spacing:0;font-weight:400}
+.mk-corner{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line)}
+.mk-foot{flex-direction:column;align-items:stretch;gap:8px}.mk-foot .inline{justify-content:flex-end}.mk-foot .sub{line-height:1.4}
+.mk-foot .bad,.cab-sum .bad{color:var(--red)}
+.cab-area{overflow:auto;background:var(--bg);padding:16px;display:grid;gap:14px;align-content:start;min-width:0}
+.cab-wall{background:var(--surface);border:1px solid var(--line);border-top:2px solid var(--ink);padding:14px 16px;min-width:0}
+.cab-wall-h{display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap}.cab-wall-h h4{margin:0;font-size:17px;font-weight:600}.cab-wall-h .grow{flex:1}.cab-wall-h .btn{align-self:center}
+.cab-strip{overflow-x:auto;padding:10px 0 2px}.wall-strip{display:block;margin:0 auto}
+.wall-strip .cb{cursor:pointer;outline:none}.wall-strip .cb:focus-visible>rect:last-of-type{stroke:#F40009}.wall-strip text{font-family:inherit;pointer-events:none}
+.cab-sum{display:grid;gap:5px;font-size:13.5px;padding-bottom:14px;border-bottom:1px solid var(--line)}.cab-sum b{font-size:16px;font-weight:600}
+.cab-edit{display:grid;gap:10px;margin-top:14px}.cab-edit h3{margin:0;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.cab-edit .mk-f{margin-bottom:0}.cab-edit .mk-note{margin:0}.cab-mod{display:flex;gap:14px;align-items:flex-start}
+.mod-thumb{display:block;flex:none;border:1px solid var(--line-2)}
+.mod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(212px,1fr));gap:10px}
+.mod-card{display:flex;gap:12px;align-items:flex-start;text-align:left;border:1px solid var(--line-2);background:var(--surface);padding:10px;color:var(--ink);min-width:0}
+.mod-card:hover{border-color:var(--ink)}.mod-card.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.mod-txt{display:grid;gap:3px;min-width:0;font-size:13px;line-height:1.35}.mod-txt b{font-size:15px;font-weight:600}.mod-txt small{color:var(--muted);font-size:12px}.mod-txt .flag{color:var(--red)}
+.lib-h{font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;margin:28px 0 10px}
+.lib-corners{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;max-width:980px}
+.lib-detail{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:start}.lib-detail figure{margin:0;flex:none}.lib-detail figcaption{font-size:12px;color:var(--muted);margin-top:6px}
+.lib-facts{margin:0;display:grid;gap:0}.lib-facts div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.lib-facts dt{color:var(--muted);font-size:13px}.lib-facts dd{margin:0;font-weight:500}
+@media (max-width:860px){.cab-area{padding:10px}.cab-wall{padding:12px}.mod-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}.lib-detail{grid-template-columns:minmax(0,1fr)}
+  .mk-side .cab-edit{order:-1;margin:0 0 14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+  .mod-grid .mod-thumb{width:46px;height:auto}}
 .prod-steps{display:flex;gap:4px;flex-wrap:wrap}.prod-steps label{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line-2);padding:4px 8px;font-size:12px;cursor:pointer;background:var(--surface)}
 .prod-steps label.on{background:var(--ink);color:#fff;border-color:var(--ink)}.prod-steps input{display:none}
 </style>
@@ -746,6 +773,7 @@ const AUTOS = [
 
 /* ---------- small pieces ---------- */
 const ICONS = {
+  wardrobe:'M5 3h14v17H5zM12 3v17M9.5 10.5v3M14.5 10.5v3M7 20v1.5M17 20v1.5',
   dash:'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z', board:'M4 4h4v16H4zM10 4h4v11h-4zM16 4h4v7h-4z',
   chat:'M4 5h16v11H9l-5 4z', users:'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M21 20c0-2.5-1.5-4.2-3.5-4.8',
   bolt:'M13 3 5 14h6l-1 7 8-11h-6z', plus:'M12 5v14M5 12h14', mic:'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3', camera:'M4 7h4l2-3h4l2 3h4v13H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', search:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4', x:'M6 6l12 12M18 6 6 18',
@@ -1270,7 +1298,7 @@ const DEFAULT_ROLES = {
   guest:P([])};
 const VIEW_PERM = {production:'projects', dashboard:'crm', pipeline:'crm', inbox:'crm', partners:'crm', automations:'crm', ops:'ops', projects:'projects', tasks:null, support:'support', survey:'survey', install:'install', team:'team', installers:'assign', users:'admin', customer:'tasksAll'};
 const can = (erp, perm) => !perm || !!(erp.roles && erp.roles[userById[erp.me]?.role]?.[perm]);
-const canView = (erp, view) => view === 'orders' ? canOrder(erp) : can(erp, VIEW_PERM[view]);
+const canView = (erp, view) => view === 'orders' || view === 'library' ? canOrder(erp) : can(erp, VIEW_PERM[view]);
 
 /* keep the shared user lists in step with the user table */
 function syncTeam(users){
@@ -3398,6 +3426,7 @@ const VIEWS = [
   {id:'dashboard', name:'Dashboard', icon:'dash'},
   {id:'pipeline', name:'Leads', icon:'board'},
   {id:'orders', name:'Orders', icon:'doc', title:'Orders · one job file from proposal to complaint'},
+  {id:'library', name:'Wardrobe library', icon:'wardrobe', title:'Wardrobe library · every inside by its code'},
   {id:'inbox', name:'Inbox', icon:'chat'},
   {id:'partners', name:'Partners', icon:'users'},
   {id:'ops', name:'Control room', icon:'chart', g:'ops', title:'Control room · what needs action now'},
@@ -3555,6 +3584,7 @@ function App(){
       ${view === 'dashboard' && html`<${Dashboard} leads=${leads} open=${open} go=${go}/>`}
       ${view === 'pipeline' && html`<${Pipeline} leads=${leads} open=${open} move=${moveLead}/>`}
       ${view === 'orders' && html`<${Orders} erp=${erp} ui=${ui} openOrder=${ui.openOrder}/>`}
+      ${view === 'library' && html`<${LibraryPage}/>`}
       ${view === 'inbox' && html`<${Inbox} leads=${leads} open=${open} send=${send}/>`}
       ${view === 'partners' && html`<${Partners} leads=${leads} open=${open} call=${call} erp=${erp}/>`}
       ${view === 'automations' && html`<${Automations} autos=${autos} toggle=${toggleAuto} erp=${erp}/>`}
@@ -3585,7 +3615,7 @@ function App(){
     ${newProj && html`<${NewProject} leads=${leads} erp=${erp} ops=${ops} ui=${ui} close=${() => setNewProj(false)}/>`}
     ${newTask && html`<${NewTask} erp=${erp} ops=${ops} close=${() => setNewTask(false)}/>`}
     ${cmdk && html`<${CommandK} erp=${erp} leads=${leads} ui=${ui} close=${() => setCmdk(false)}/>`}
-    ${newOrder && html`<${NewOrder} init=${newOrder === true ? null : newOrder} call=${call} close=${() => setNewOrder(false)} onMade=${code => { go('orders'); setOOpen(code); }}/>`}
+    ${newOrder && html`<${NewOrder} ai=${!!(erp.settings && erp.settings.proposalAi)} init=${newOrder === true ? null : newOrder} call=${call} close=${() => setNewOrder(false)} onMade=${code => { go('orders'); setOOpen(code); }}/>`}
     ${oOpen && html`<${OrderDrawer} key=${oOpen} code=${oOpen} erp=${erp} ui=${ui} ops=${ops} call=${call} toast=${toast} close=${() => setOOpen(null)}/>`}
     ${lostFor && html`<${LostDialog} lead=${leads.find(l => l.id === lostFor)} close=${() => setLostFor(null)} pick=${r => { const id = lostFor; setLostFor(null); moveLead(id, 'lost', r); }}/>`}
     <div className="toasts" role="status" aria-live="polite">${toasts.map(t => html`<div className=${'toast' + (t.kind === 'err' ? ' err' : '')} key=${t.id}><${Icon} n=${t.kind === 'err' ? 'x' : 'check'} s=${16}/><span>${t.text}</span></div>`)}</div>
@@ -3633,7 +3663,7 @@ function Orders({erp, ui, openOrder}){
       <button className="chip" aria-pressed=${st === 'all'} onClick=${() => setSt('all')}>All <span className="n">${(erp.orders || []).length}</span></button>
       ${Object.entries(ORDER_STATUS).map(([k, [label]]) => html`<button key=${k} className="chip" aria-pressed=${st === k} onClick=${() => setSt(st === k ? 'all' : k)}>${label} <span className="n">${n(k)}</span></button>`)}
     </div>
-    ${can(erp, 'admin') && html`<${ProposalRates}/>`}
+    ${can(erp, 'admin') && html`<${ProposalRates} refresh=${ui.refresh}/>`}
     ${!list.length ? html`<div className="panel" style=${{maxWidth:620}}><h3>${(erp.orders || []).length ? 'No order matches' : 'No orders yet'}</h3><p className="hint" style=${{marginBottom:0}}>Press <b>New order</b>, upload the client's floor plan and fill the short form. The order gets its code at once; the wardrobe proposal with elevations, the DXF and the quotation follow in a few minutes. Everything for that client then runs from the order.</p></div>` :
     html`<div className="table-wrap"><table>
       <thead><tr><th>Order</th><th>Client</th><th>Proposal</th><th>Where it is</th>${can(erp, 'money') ? html`<th style=${{textAlign:'right'}}>Quotation</th>` : null}<th>By</th><th>Created</th></tr></thead>
@@ -3646,20 +3676,21 @@ function Orders({erp, ui, openOrder}){
         <td className="sub">${uname(o.by)}</td><td className="sub" style=${{whiteSpace:'nowrap'}}>${fmtDT(o.at)}</td></tr>`)}</tbody></table></div>`}
   </section>`;
 }
-function ProposalRates(){
+function ProposalRates({refresh}){
   const [r, setR] = useState(null), [open, setOpen] = useState(false), [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
   useEffect(() => { if (open && !r) API.call('GET', '/settings/proposal-rates').then(x => setR(x.rates)).catch(e => setMsg(e.message)); }, [open]);
-  const save = async () => { setBusy(true); setMsg(''); try { const x = await API.call('PUT', '/settings/proposal-rates', r); setR(x.rates); setMsg('Saved. New quotations use these rates.'); } catch(e){ setMsg(e.message); } setBusy(false); };
+  const save = async () => { setBusy(true); setMsg(''); try { const x = await API.call('PUT', '/settings/proposal-rates', r); setR(x.rates); setMsg(x.rates.ai ? 'Saved. Auto-read with Claude is on and uses AI credits.' : 'Saved. Claude is off: every proposal is made by the house rules, at no cost.'); refresh && refresh(); } catch(e){ setMsg(e.message); } setBusy(false); };
   const F = [['wardrobe','Wardrobe, ₹ per sq ft (front area)'],['loft','Loft, ₹ per sq ft'],['glass','Glass shutters, extra ₹ per sq ft'],['gstPct','GST %'],['board18','18 mm board cost, ₹ per sq ft (material sheet)'],['board8','8 mm back cost, ₹ per sq ft']];
   return html`<div className="panel" style=${{marginBottom:14}}>
-    <div className="inline" style=${{justifyContent:'space-between'}}><h3 style=${{margin:0}}>Quotation rates</h3><button className="btn small" onClick=${() => setOpen(!open)}>${open ? 'Close' : 'Set rates'}</button></div>
+    <div className="inline" style=${{justifyContent:'space-between'}}><h3 style=${{margin:0}}>Quotation rates and designer</h3><button className="btn small" onClick=${() => setOpen(!open)}>${open ? 'Close' : 'Set rates'}</button></div>
     ${open && html`<p className="hint">Each proposal's quotation is worked out from its walls: wardrobe and loft front area × these rates, plus GST. Only you can change them.</p>
       ${r ? html`<div className="form" style=${{padding:0}}>${F.map(([k, label]) => html`<label key=${k}>${label}<input type="number" min="0" value=${r[k]} onInput=${e => setR({...r, [k]:e.target.value})}/></label>`)}
-        <label className="full">Designer (Claude model)<select value=${r.model} onChange=${e => setR({...r, model:e.target.value})}><option value="claude-sonnet-5-5">Economy: Claude Sonnet, about 40% cheaper per design</option><option value="claude-opus-5-5">Best: Claude Opus, most careful reading of the plan</option></select></label>
+        <label className="full">Who reads the floor plan<select value=${r.ai ? 'on' : 'off'} onChange=${e => setR({...r, ai:e.target.value === 'on'})}><option value="off">The team marks the walls; the house rules design it. No AI, no cost.</option><option value="on">Also allow auto-read with Claude (uses AI credits)</option></select></label>
+        ${r.ai && html`<label className="full">Claude model<select value=${r.model} onChange=${e => setR({...r, model:e.target.value})}><option value="claude-sonnet-5-5">Economy: Claude Sonnet, about 40% cheaper per design</option><option value="claude-opus-5-5">Best: Claude Opus, most careful reading of the plan</option></select></label>`}
         <div className="form-foot">${msg && html`<span className="sub">${msg}</span>`}<button className="btn primary" disabled=${busy} onClick=${save}>${busy ? 'Saving…' : 'Save rates'}</button></div></div>` : html`<p className="sub">${msg || 'Loading…'}</p>`}`}
   </div>`;
 }
-function NewOrder({close, call, onMade, init}){
+function NewOrder({close, call, onMade, init, ai}){
   const [f, setF] = useState({client:'', phone:'', city:'Raipur', address:'', source:'walkin', ceiling:'', ceilingOther:'', rooms:'', finishes:'', notes:'', mode:'mark', ...(init || {})});
   const [plan, setPlan] = useState(null), [busy, setBusy] = useState(false), [err, setErr] = useState('');
   const set = (k, v) => setF(x => ({...x, [k]:v}));
@@ -3671,22 +3702,22 @@ function NewOrder({close, call, onMade, init}){
     setBusy(false); if (r) { close(); onMade(r.code, f.mode); } };
   return html`<div className="modal" role="dialog" aria-modal="true" aria-label="New order"><div className="scrim" onClick=${close}></div>
     <form className="sheet" onSubmit=${submit}>
-      <header><h2>New order</h2><p>Upload the floor plan and fill what you know. The order code is fixed from now on; the wardrobe proposal with elevations, DXF and quotation follow by themselves.</p></header>
+      <header><h2>New order</h2><p>Upload the floor plan and fill what you know. The order code is fixed from now on. ${f.mode === 'mark' ? 'Next you mark the wardrobe walls on the plan; the proposal with elevations and the quotation are drawn from that by the house rules, with no AI.' : 'Claude reads the plan and the proposal follows by itself.'}</p></header>
       <div className="form">
         <div className="full inline" style=${{gap:10,flexWrap:'wrap'}}><${FilePick} label=${plan ? 'Change floor plan' : 'Upload floor plan (PDF, JPG, PNG)'} busy=${busy && !plan} small=${false} onFile=${pick}/>${plan && html`<span className="sub"><${Icon} n="check" s=${14}/> ${plan.name}</span>`}</div>
-        <div className="full mk-modes" role="radiogroup" aria-label="How to design">
-          <button type="button" role="radio" aria-checked=${f.mode === 'mark'} className=${f.mode === 'mark' ? 'on' : ''} onClick=${() => set('mode', 'mark')}><b>Mark the walls yourself</b><span>Free. Click each wardrobe wall on the plan and type its length; about 2 minutes.</span></button>
-          <button type="button" role="radio" aria-checked=${f.mode === 'ai'} className=${f.mode === 'ai' ? 'on' : ''} onClick=${() => set('mode', 'ai')}><b>Auto-read with Claude</b><span>Uses AI credits (about ₹50 to ₹150). Reads the plan by itself in 5 to 15 minutes.</span></button></div>
+        ${ai && html`<div className="full mk-modes" role="radiogroup" aria-label="How to design">
+          <button type="button" role="radio" aria-checked=${f.mode === 'mark'} className=${f.mode === 'mark' ? 'on' : ''} onClick=${() => set('mode', 'mark')}><b>Mark the walls yourself</b><span>No AI, no cost. Click each wardrobe wall on the plan and type its length; about 2 minutes.</span></button>
+          <button type="button" role="radio" aria-checked=${f.mode === 'ai'} className=${f.mode === 'ai' ? 'on' : ''} onClick=${() => set('mode', 'ai')}><b>Auto-read with Claude</b><span>Uses AI credits (about ₹50 to ₹150). Reads the plan by itself in 5 to 15 minutes.</span></button></div>`}
         <label>Client name<input autoFocus value=${f.client} onInput=${e => set('client', e.target.value)} placeholder="e.g. Rohit Sharma"/></label>
         <label>Mobile (makes or finds the lead)<input inputMode="tel" value=${f.phone} onInput=${e => set('phone', e.target.value)} placeholder="10-digit number"/></label>
         <label>City<input value=${f.city} onInput=${e => set('city', e.target.value)}/></label>
         <label>Came from<select value=${f.source} onChange=${e => set('source', e.target.value)}><option value="walkin">Showroom walk-in</option><option value="field">Field sales</option><option value="online">Online</option></select></label>
         <label className="full">Site address (optional)<input value=${f.address} onInput=${e => set('address', e.target.value)}/></label>
-        <label>Ceiling height<select value=${f.ceiling} onChange=${e => set('ceiling', e.target.value)}><option value="">Read it from the plan</option><option>9 ft (2700)</option><option>10 ft (3050)</option><option>10 ft 6 in (3200)</option><option>11 ft 6 in (3505)</option><option value="other">Other…</option></select></label>
+        <label>Ceiling height<select value=${f.ceiling} onChange=${e => set('ceiling', e.target.value)}><option value="">${f.mode === 'mark' ? 'Choose while marking' : 'Read it from the plan'}</option><option>9 ft (2700)</option><option>10 ft (3050)</option><option>10 ft 6 in (3200)</option><option>11 ft 6 in (3505)</option><option value="other">Other…</option></select></label>
         ${f.ceiling === 'other' ? html`<label>Ceiling (ft or mm)<input value=${f.ceilingOther} onInput=${e => set('ceilingOther', e.target.value)} placeholder="e.g. 3300 mm"/></label>` : html`<span></span>`}
-        <label className="full">Rooms to design<input value=${f.rooms} onInput=${e => set('rooms', e.target.value)} placeholder="e.g. Master bedroom, kids room (empty = every wardrobe on the plan)"/></label>
-        <label className="full">Finishes (optional)<input value=${f.finishes} onInput=${e => set('finishes', e.target.value)} placeholder="e.g. master walnut, kids sage green"/></label>
-        <label className="full">Notes for the designer<textarea rows="3" style=${{font:'inherit',padding:10}} value=${f.notes} onInput=${e => set('notes', e.target.value)} placeholder="Client wishes: locker, more drawers, dressing unit, budget…"></textarea></label>
+        ${f.mode === 'ai' && html`<label className="full">Rooms to design<input value=${f.rooms} onInput=${e => set('rooms', e.target.value)} placeholder="e.g. Master bedroom, kids room (empty = every wardrobe on the plan)"/></label>`}
+        ${f.mode === 'ai' && html`<label className="full">Finishes (optional)<input value=${f.finishes} onInput=${e => set('finishes', e.target.value)} placeholder="e.g. master walnut, kids sage green"/></label>`}
+        <label className="full">${f.mode === 'ai' ? 'Notes for the designer' : 'Notes (optional)'}<textarea rows="3" style=${{font:'inherit',padding:10}} value=${f.notes} onInput=${e => set('notes', e.target.value)} placeholder="Client wishes: locker, more drawers, dressing unit, budget…"></textarea></label>
         ${err && html`<p className="full" style=${{color:'var(--red)',margin:0}}>${err}</p>`}
         <div className="form-foot"><button type="button" className="btn ghost" onClick=${close}>Cancel</button><button type="submit" className="btn primary" disabled=${!ok}>${busy && plan ? 'Creating…' : 'Create order'}</button></div>
       </div></form></div>`;
@@ -3741,30 +3772,190 @@ function Production({erp, ui, ops}){
   </section>`;
 }
 
+/* ---------- wardrobe library: every internal module by its code. Made by code from the catalogue; drawn here from its rectangles (no AI) ---------- */
+let LIB = null, LIBP = null;
+function useLibrary(){
+  const [lib, setLib] = useState(LIB), [err, setErr] = useState('');
+  useEffect(() => { if (LIB) return; let on = true;
+    LIBP = LIBP || API.call('GET', '/wardrobe-library').then(r => (LIB = r.library));
+    LIBP.then(l => on && setLib(l)).catch(e => { LIBP = null; on && setErr(e.message); });
+    return () => { on = false; }; }, []);
+  return [lib, err];
+}
+const modOf = (lib, m) => lib ? lib.modules.find(x => x.code === Number(m)) : null;
+const isCornerUnit = m => m === 'LC' || m === 'BL' || m === 'BR';
+const cabName = c => c.m === 'LC' ? 'L corner' : c.m === 'BL' || c.m === 'BR' ? 'Blind corner' : 'HW ' + String(c.m).padStart(2, '0');
+const modAllowed = (mod, body, single, glass) => { const o = mod && mod.ok[body] && mod.ok[body][single ? 'S' : 'D']; return !!o && (glass ? o.glass : o.plain); };
+const MOD_TAGS = [['all','All'],['hanging','Hanging'],['drawers','Drawers'],['shelves','Shelves'],['trays','Trays'],['shoes','Shoes'],['locker','Locker'],['trouser','Trouser rack']];
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const modInside = m => [m.hangLong + m.hangShort ? `${m.hangLong + m.hangShort} hanging` : '', m.drawers ? plural(m.drawers, 'drawer') : '', m.ext ? plural(m.ext, 'outside drawer') : '', m.trays ? plural(m.trays, 'tray') : '',
+  m.jewel ? 'jewellery tray' : '', m.shoes ? plural(m.shoes, 'shoe rack') : '', m.lockers ? 'locker' : '', m.trouser ? 'trouser rack' : ''].filter(Boolean).join(', ');
+const modSearch = (list, q, tag) => { const t = q.trim().toLowerCase(), num = /^\d{1,2}$/.test(t) ? Number(t) : null;
+  const hay = m => (m.name + ' ' + m.use + ' ' + m.tags.join(' ') + ' ' + modInside(m)).toLowerCase();
+  return list.filter(m => (tag === 'all' || m.tags.includes(tag)) && (!t || (num !== null ? m.code === num || String(m.code).padStart(2, '0').includes(t) : t.split(/\s+/).every(x => hay(m).includes(x)))))
+    .sort((a, b) => (num !== null ? Number(b.code === num) - Number(a.code === num) : 0) || a.code - b.code); };
+
+/* one cabinet's inside from the library's rectangles (mm, measured up from the floor), drawn in an <svg> whose units are mm.
+   d = the drawing, dw = the width it was drawn at, w = the width to show it at, k = px per mm (labels only when they would be readable). */
+const DFILL = ['#1A1A1A', '#1A1A1A', '#E6D2B0', '#B58A2E'];   // carcass, shelf, drawer front, hanging rod
+function ModShape({d, x = 0, w, dw, body, labels, k = 0}){
+  if (!d) return null;
+  const sx = w / dw;
+  return html`<g>
+    <g transform=${`translate(${x} 0) scale(${sx} 1)`}>
+      ${d.h.map((z, i) => html`<rect key=${'h' + i} x=${z[0]} y=${body - z[1] - z[3]} width=${z[2]} height=${z[3]} fill="#F1EBE0"/>`)}
+      ${d.r.map((q, i) => { const panel = q[0] === 0 && Math.min(q[3], q[4]) > 30;
+        return html`<rect key=${i} x=${q[1]} y=${body - q[2] - q[4]} width=${q[3]} height=${q[4]} fill=${panel ? '#D9D4CB' : DFILL[q[0]]} stroke=${q[0] === 2 ? '#1A1A1A' : 'none'} strokeWidth=${q[0] === 2 ? 5 : 0}/>`; })}
+    </g>
+    ${labels && k * 44 >= 7 ? d.t.map((t, i) => html`<text key=${'t' + i} x=${x + t[0] * sx} y=${body - t[1]} fontSize="44" textAnchor="middle" fill="#1A1A1A">${t[2]}</text>`) : null}
+  </g>`;
+}
+function ModThumb({lib, mod, body = 2100, form, px = 62, labels = false}){
+  const dr = mod.draw[body] || mod.draw[2100] || {}, f = form && dr[form] ? form : dr.D ? 'D' : 'S', d = dr[f], dw = lib.forms[f];
+  return html`<svg className="mod-thumb" viewBox=${`-12 -12 ${dw + 24} ${body + 24}`} width=${px} height=${Math.round(px * (body + 24) / (dw + 24))} role="img" aria-label=${mod.name + ': ' + mod.use}>
+    <rect x="0" y="0" width=${dw} height=${body} fill="#FBF9F6"/><${ModShape} d=${d} w=${dw} dw=${dw} body=${body} labels=${labels} k=${px / (dw + 24)}/></svg>`;
+}
+function ModCard({lib, mod, body, form, onClick, on, note, flag}){
+  const inner = html`<${ModThumb} lib=${lib} mod=${mod} body=${body} form=${form}/>
+    <span className="mod-txt"><b className="num">${mod.name}</b><span>${mod.use}</span>${note ? html`<small>${note}</small>` : null}${flag ? html`<small className="flag">${flag}</small>` : null}</span>`;
+  return html`<button type="button" className=${'mod-card' + (on ? ' on' : '')} onClick=${onClick} aria-pressed=${!!on}>${inner}</button>`;
+}
+/* choose the inside of one cabinet: type the code, or search by what is inside. Only what the drawing rules allow for this door and height is offered. */
+function ModulePicker({lib, body, single, current, used, close, pick}){
+  const [q, setQ] = useState(''), [tag, setTag] = useState('all');
+  const ok = lib.modules.filter(m => modAllowed(m, body, single)), shown = modSearch(ok, q, tag);
+  useEffect(() => { const k = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } }; window.addEventListener('keydown', k, true); return () => window.removeEventListener('keydown', k, true); }, []);
+  return html`<div className="modal" style=${{zIndex:60}} role="dialog" aria-modal="true" aria-label="Choose the inside"><div className="scrim" onClick=${close}></div>
+    <div className="sheet" style=${{width:'min(1040px,100%)'}}>
+      <button className="icon-btn x" onClick=${close} aria-label="Close"><${Icon} n="x"/></button>
+      <header><h2>Choose the inside</h2><p>${single ? 'One-door cabinet, 400 to 599 wide: modules without drawers.' : 'Two-door cabinet, 800 to 900 wide.'} Type its code, or search by what is inside.</p></header>
+      <div className="sec" style=${{borderTop:0}}>
+        <label className="search" style=${{flex:'none',maxWidth:420}}><${Icon} n="search" s=${16}/><input autoFocus value=${q} onInput=${e => setQ(e.target.value)} onKeyDown=${e => { if (e.key === 'Enter' && shown.length) { e.preventDefault(); pick(shown[0].code); } }} placeholder="Code, e.g. 21, or words: 3 drawers, shoes" aria-label="Search modules by code or contents"/></label>
+        <div className="chips" role="group" aria-label="What is inside">${MOD_TAGS.map(([id, n]) => html`<button key=${id} type="button" className="chip" aria-pressed=${tag === id} onClick=${() => setTag(id)}>${n}</button>`)}</div>
+        ${!shown.length ? html`<p className="hint" style=${{margin:0}}>No module matches.${single ? ' Modules with drawers need a two-door cabinet (800 to 900 wide).' : ''}</p>` :
+          html`<div className="mod-grid">${shown.map(m => html`<${ModCard} key=${m.code} lib=${lib} mod=${m} body=${body} form=${single ? 'S' : 'D'} on=${m.code === current} onClick=${() => pick(m.code)} note=${m.trays ? plural(m.trays, 'accessory tray') : ''} flag=${used && used.has(m.code) && m.code !== current ? 'Already on this wall' : ''}/>`)}</div>`}
+        ${ok.length < lib.modules.length ? html`<p className="hint" style=${{margin:0}}>${lib.modules.length - ok.length} of the ${lib.modules.length} modules are not offered here: ${single ? 'they have drawers or are made for two doors only' : `they do not fit a ${body} mm high wardrobe`}.</p>` : null}
+      </div></div></div>`;
+}
+/* one wall as it will be drawn: fillers, corner returns and each cabinet's inside, to scale. Click a cabinet to change it. */
+function WallStrip({lib, wall, cabs, body, loft, sel, onSel, maxW = 640, maxH = 250}){
+  const sum = cabs.reduce((s, c) => s + (Number(c.w) || 0), 0), left = wall.run - sum;
+  const canL = wall.ends[0] === 'wall' || wall.ends[0] === 'butt', canR = wall.ends[1] === 'wall' || wall.ends[1] === 'butt', room = (canL ? 100 : 0) + (canR ? 100 : 0);
+  const ft = Math.max(0, Math.min(left, room)), fl = !canL ? 0 : !canR ? ft : Math.floor(ft / 2), fr = ft - fl, gap = Math.max(0, left - room), over = Math.max(0, -left);
+  const total = Math.max(wall.run, sum), H = body + loft, M = 130, k = Math.min(maxW / (total + 2 * M), maxH / H), LB = 48 / k, fs = 11.5 / k;
+  let x = fl; const at = cabs.map(c => { const a = x; x += Number(c.w) || 0; return a; });
+  const endMark = (e, x0) => e === 'open' ? null : e === 'butt' ? html`<g key=${'e' + x0}><rect x=${x0} y=${-loft} width="62" height=${H} fill="none" stroke="#1A1A1A" strokeWidth=${1.2 / k} strokeDasharray=${`${6 / k} ${4 / k}`}/></g>`
+    : html`<rect key=${'e' + x0} x=${x0} y=${-loft - 40} width="62" height=${H + 40} fill="url(#mk-hatch)" stroke="#1A1A1A" strokeWidth=${1 / k}/>`;
+  const one = (c, i) => { const w = Number(c.w) || 0, a = at[i], on = sel === i, tr = isCornerUnit(c.m) ? 0 : ((modOf(lib, c.m) || {}).trays || 0); let inside = null, vis = [a, w];
+    if (c.m === 'LC') { const side = c.corner || (i === 0 ? 'L' : 'R'), dd = lib.corners[0].draw[body] || {}, key = dd[w] ? w : 1100, v = Math.max(100, w - 600), vx = side === 'R' ? a : a + 600, rx = side === 'R' ? a + v : a;
+      vis = [vx, v];
+      inside = html`<rect x=${vx} y="0" width=${v} height=${body} fill="#FBF9F6"/><${ModShape} d=${dd[key]} x=${vx} w=${v} dw=${key - 600} body=${body}/>
+        <rect x=${rx} y=${-loft} width="600" height=${H} fill="url(#mk-hatch)"/><text x=${rx + 300} y=${body / 2} fontSize=${fs} textAnchor="middle" fill="#1A1A1A" transform=${`rotate(-90 ${rx + 300} ${body / 2})`}>corner, 600 deep</text>`; }
+    else if (c.m === 'BL' || c.m === 'BR') { const d = (lib.corners[1].draw[body] || {})[c.m];
+      inside = html`<rect x=${a} y="0" width=${w} height=${body} fill="#FBF9F6"/><${ModShape} d=${d} x=${a} w=${w} dw=${1150} body=${body}/>`; }
+    else { const mod = modOf(lib, c.m), dr = mod ? (mod.draw[body] || {}) : {}, f = w <= 600 && dr.S ? 'S' : dr.D ? 'D' : 'S', d = dr[f];
+      inside = html`<rect x=${a} y="0" width=${w} height=${body} fill=${d ? '#FBF9F6' : '#F6D9DA'}/><${ModShape} d=${d} x=${a} w=${w} dw=${lib.forms[f]} body=${body} labels=${true} k=${k * w / lib.forms[f]}/>`; }
+    return html`<g key=${i} className="cb" tabIndex="0" role="button" aria-pressed=${on} aria-label=${`Cabinet ${i + 1}: ${cabName(c)}, ${w} mm${c.glass ? ', glass shutter' : ''}${c.open ? ', open' : ''}`} onClick=${() => onSel(i)} onKeyDown=${e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSel(i); } }}>
+      ${inside}
+      ${loft > 0 && html`<rect x=${vis[0]} y=${-loft} width=${vis[1]} height=${loft} fill="#F4F0E9" stroke="#1A1A1A" strokeWidth=${1 / k}/>`}
+      ${c.glass && !c.open ? html`<rect x=${vis[0]} y=${-loft} width=${vis[1]} height=${H} fill="rgba(70,130,165,.2)" stroke="#3F3A34" strokeWidth=${3 / k}/>` : null}
+      <rect x=${a} y=${-loft} width=${w} height=${H} fill="transparent" stroke=${on ? '#F40009' : '#1A1A1A'} strokeWidth=${(on ? 3 : 1.2) / k}/>
+      <text x=${a + w / 2} y=${body + LB * .34} fontSize=${fs} fontWeight="600" textAnchor="middle" fill=${on ? '#F40009' : '#1A1A1A'}>${c.m === 'LC' ? 'L corner' : c.m === 'BL' || c.m === 'BR' ? 'Blind' : cabName(c)}</text>
+      <text x=${a + w / 2} y=${body + LB * .64} fontSize=${fs * .92} textAnchor="middle" fill="#6B6660">${w}${c.glass && !c.open ? ' glass' : ''}${c.open ? ' open' : ''}</text>
+      ${tr ? html`<text x=${a + w / 2} y=${body + LB * .93} fontSize=${fs * .92} textAnchor="middle" fill="#6B6660">${plural(tr, 'tray')}</text>` : null}
+    </g>`; };
+  return html`<svg className="wall-strip" viewBox=${`${-M} ${-loft - 50} ${total + 2 * M} ${H + 60 + LB}`} width=${Math.round((total + 2 * M) * k)} height=${Math.round((H + 60 + LB) * k)} role="group" aria-label=${`Wall ${wall.name}, ${wall.run} mm`}>
+    <defs><pattern id="mk-hatch" width="46" height="46" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="46" height="46" fill="#ECE8E1"/><line x1="0" y1="0" x2="0" y2="46" stroke="#B9B3A8" strokeWidth="9"/></pattern></defs>
+    ${endMark(wall.ends[0], -62)}${endMark(wall.ends[1], wall.run)}
+    ${fl > 0 && html`<rect x="0" y=${-loft} width=${fl} height=${H} fill="url(#mk-hatch)" stroke="#1A1A1A" strokeWidth=${1 / k}/>`}
+    ${fr > 0 && html`<rect x=${wall.run - fr} y=${-loft} width=${fr} height=${H} fill="url(#mk-hatch)" stroke="#1A1A1A" strokeWidth=${1 / k}/>`}
+    ${cabs.map(one)}
+    ${gap > 0 && html`<g><rect x=${fl + sum} y=${-loft} width=${gap} height=${H} fill="rgba(244,0,9,.08)" stroke="#F40009" strokeWidth=${1.5 / k} strokeDasharray=${`${6 / k} ${4 / k}`}/><text x=${fl + sum + gap / 2} y=${body / 2} fontSize=${fs} fontWeight="600" textAnchor="middle" fill="#F40009" transform=${`rotate(-90 ${fl + sum + gap / 2} ${body / 2})`}>${gap} mm short</text></g>`}
+    ${over > 0 && html`<g><line x1=${wall.run} y1=${-loft - 50} x2=${wall.run} y2=${body + 10} stroke="#F40009" strokeWidth=${2.5 / k}/><text x=${wall.run - 8 / k} y=${-loft - 16} fontSize=${fs} fontWeight="600" textAnchor="end" fill="#F40009">wall ends here, ${over} mm over</text></g>`}
+    <line x1=${-M} y1=${body} x2=${total + M} y2=${body} stroke="#1A1A1A" strokeWidth=${1.6 / k}/>
+  </svg>`;
+}
+/* the library page: browse every module, as the team will pick them on the cabinet screen */
+function LibraryPage(){
+  const [lib, err] = useLibrary(); const [q, setQ] = useState(''), [tag, setTag] = useState('all'), [body, setBody] = useState(2100), [door, setDoor] = useState('all'), [open, setOpen] = useState(null);
+  if (!lib) return html`<section className="view"><p className="sub">${err || 'Opening the library…'}</p></section>`;
+  const list = modSearch(lib.modules.filter(m => door === 'all' || modAllowed(m, body, door === 'S')), q, tag), om = open !== null && modOf(lib, open);
+  const yes = (m, single, glass) => modAllowed(m, body, single, glass);
+  return html`<section className="view">
+    <p className="hint" style=${{maxWidth:760,margin:'0 0 16px'}}>Every wardrobe inside has a code, HW 01 to HW 62, the same code that is printed on the proposal drawings. On an order, open <b>Cabinets</b> to put any of them in a cabinet by its code. The lists of what fits where are worked out by the drawing rules, not by AI.</p>
+    <div className="toolbar" style=${{marginBottom:10}}>
+      <label className="search"><${Icon} n="search" s=${16}/><input value=${q} onInput=${e => setQ(e.target.value)} placeholder="Code, e.g. 21, or words: 3 drawers, shoes" aria-label="Search modules"/></label>
+      <select className="sel" value=${door} onChange=${e => setDoor(e.target.value)} aria-label="Door type"><option value="all">One or two doors</option><option value="S">One door (400 to 599)</option><option value="D">Two doors (800 to 900)</option></select>
+      <select className="sel" value=${body} onChange=${e => setBody(Number(e.target.value))} aria-label="Wardrobe height">${lib.bodies.map(b => html`<option key=${b} value=${b}>${b} mm high wardrobe</option>`)}</select>
+    </div>
+    <div className="chips" style=${{marginBottom:16}} role="group" aria-label="What is inside">${MOD_TAGS.map(([id, n]) => html`<button key=${id} className="chip" aria-pressed=${tag === id} onClick=${() => setTag(id)}>${n}</button>`)}</div>
+    ${!list.length ? html`<div className="panel" style=${{maxWidth:520}}><h3>No module matches</h3><p className="hint" style=${{marginBottom:0}}>Clear the search or choose All.</p></div>` :
+      html`<div className="mod-grid">${list.map(m => html`<${ModCard} key=${m.code} lib=${lib} mod=${m} body=${body} form=${door === 'S' ? 'S' : 'D'} onClick=${() => setOpen(m.code)} note=${m.trays ? plural(m.trays, 'accessory tray') : ''} flag=${!yes(m, false) && !yes(m, true) ? `Not for ${body} mm` : ''}/>`)}</div>`}
+    <h3 className="lib-h">Corner units</h3>
+    <div className="lib-corners">${lib.corners.map(c => { const dd = c.draw[body] || {}, isL = c.code === 'LC', d = isL ? dd[1100] : dd.BR, dw = isL ? 500 : 1150;
+      return html`<div key=${c.code} className="panel"><div className="inline" style=${{alignItems:'flex-start',gap:16,flexWrap:'nowrap'}}>
+        <svg className="mod-thumb" viewBox=${`-12 -12 ${dw + 24} ${body + 24}`} width=${isL ? 62 : 138} height=${Math.round((isL ? 62 : 138) * (body + 24) / (dw + 24))} role="img" aria-label=${c.name}><rect x="0" y="0" width=${dw} height=${body} fill="#FBF9F6"/><${ModShape} d=${d} w=${dw} dw=${dw} body=${body}/></svg>
+        <div><h3 style=${{margin:'0 0 6px'}}>${c.name}</h3><p style=${{margin:'0 0 8px'}}>${c.note}</p>
+          <p className="sub" style=${{margin:0}}>${isL ? `Widths ${c.widths.join(', ')} mm along each wall. Chosen where two marked walls meet.` : `${c.widths[0]} to ${c.widths[1]} mm wide with a door of ${c.door[0]} to ${c.door[1]} mm.`}</p></div></div></div>`; })}</div>
+    ${om && html`<div className="modal" role="dialog" aria-modal="true" aria-label=${om.name}><div className="scrim" onClick=${() => setOpen(null)}></div>
+      <div className="sheet" style=${{width:'min(760px,100%)'}}><button className="icon-btn x" onClick=${() => setOpen(null)} aria-label="Close"><${Icon} n="x"/></button>
+        <header><h2 className="num">${om.name}</h2><p>${om.use}</p></header>
+        <div className="sec" style=${{borderTop:0}}><div className="lib-detail">
+          <div className="inline" style=${{alignItems:'flex-end',gap:18,flexWrap:'nowrap',overflowX:'auto'}}>
+            ${om.draw[body] && om.draw[body].D ? html`<figure><${ModThumb} lib=${lib} mod=${om} body=${body} form="D" px=${250} labels=${true}/><figcaption>Two doors, drawn at 900</figcaption></figure>` : null}
+            ${om.draw[body] && om.draw[body].S ? html`<figure><${ModThumb} lib=${lib} mod=${om} body=${body} form="S" px=${142} labels=${true}/><figcaption>One door, drawn at 500</figcaption></figure>` : null}
+            ${!om.draw[body] || (!om.draw[body].D && !om.draw[body].S) ? html`<p className="hint">This module does not fit a ${body} mm high wardrobe.</p>` : null}</div>
+          <dl className="lib-facts">${[['Inside', modInside(om) || 'Shelves'], ['Two doors, 800 to 900 wide', yes(om, false) ? 'Yes' : 'No'], ['One door, 400 to 599 wide', yes(om, true) ? 'Yes' : om.drawers || om.ext ? 'No: it has drawers' : 'No'],
+            ['Glass shutter', yes(om, false, true) || yes(om, true, true) ? 'Yes' : 'No'], ['Accessory trays', om.trays ? `${om.trays} (house rule: ${lib.rules.trays} in a room)` : 'None'], ['Catalogue page', om.page]].map(([a, b]) => html`<div key=${a}><dt>${a}</dt><dd>${b}</dd></div>`)}</dl>
+        </div></div></div></div>`}
+  </section>`;
+}
+
 /* ---------- mark the walls on the plan: code designs, draws and prices from this (no AI) ---------- */
 const CEILINGS = [['2700','9 ft (2700)'],['2900','9 ft 6 in (2900)'],['3050','10 ft (3050)'],['3200','10 ft 6 in (3200)'],['3350','11 ft (3350)'],['3505','11 ft 6 in (3505)']];
 const MSTYLES = [['balanced','Balanced: drawers, hanging, locker'],['hanging','More hanging'],['storage','More drawers and shelves']];
 const ROOM_NAMES = ['Master bedroom','Kids bedroom','Parents bedroom','Guest bedroom','Bedroom 2','Bedroom 3'];
 const ROOM_FINISH = {'Master bedroom':'walnut','Kids bedroom':'sage green','Parents bedroom':'light oak','Guest bedroom':'greige'};
+function NumField({value, onCommit, min, max, label, style}){
+  const [t, setT] = useState(String(value)); useEffect(() => setT(String(value)), [value]);
+  const commit = () => { const n = Math.round(Number(t)); if (t !== '' && Number.isFinite(n) && n >= min && n <= max) { if (n !== value) onCommit(n); } else setT(String(value)); };
+  return html`<input className="num" inputMode="numeric" value=${t} aria-label=${label} style=${style} onInput=${e => setT(e.target.value.replace(/\D/g, '').slice(0, 4))} onBlur=${commit} onKeyDown=${e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } }}/>`;
+}
+const cleanCab = c => ({m:c.m, w:Number(c.w) || 0, ...(c.glass ? {glass:true} : {}), ...(c.open ? {open:true} : {}), ...(c.hinge ? {hinge:c.hinge} : {}), ...(c.door ? {door:Number(c.door)} : {}), ...(c.corner ? {corner:c.corner} : {})});
+const picked = r => r.walls.some(w => w.cabs && w.cabs.length);
 function WallMarker({code, client, close, done, toast}){
   const [plan, setPlan] = useState(null), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const [pg, setPg] = useState(1), [scale, setScale] = useState(0), [rooms, setRooms] = useState([]), [ceiling, setCeiling] = useState('2700'), [ceilOther, setCeilOther] = useState('');
   const [mode, setMode] = useState(null);   // {kind:'wall'|'mask', room, pts:[]}
-  const box = useRef(null), lenRefs = useRef({});
+  const [step, setStep] = useState('walls'), [lay, setLay] = useState(null), [layErr, setLayErr] = useState(''), [layBusy, setLayBusy] = useState(false);
+  const [ar, setAr] = useState(0), [sel, setSel] = useState(null), [picker, setPicker] = useState(false), [areaW, setAreaW] = useState(900);   // Cabinets step: the room shown, the cabinet chosen {w, c}
+  const [lib, libErr] = useLibrary();
+  const box = useRef(null), lenRefs = useRef({}), seq = useRef(0), refit = useRef(null), area = useRef(null);
   useEffect(() => { API.call('GET', `/orders/${encodeURIComponent(code)}/plan`).then(r => { setPlan(r);
       const m = String(r.ceiling || '').match(/(\d{4})/); if (m) { if (CEILINGS.some(c => c[0] === m[1])) setCeiling(m[1]); else { setCeiling('other'); setCeilOther(m[1]); } }
-      if (r.marks) { setRooms(r.marks.rooms.map(x => ({...x, masks:x.masks || [], walls:x.walls.map(w => ({...w, length:String(w.length)}))}))); const c = String(r.marks.ceiling); if (CEILINGS.some(k => k[0] === c)) setCeiling(c); else { setCeiling('other'); setCeilOther(c); } }
+      if (r.marks) { setRooms(r.marks.rooms.map(x => ({...x, masks:x.masks || [], corners:x.corners || [], keepTrays:Number.isInteger(x.trays), walls:x.walls.map(w => ({...w, length:String(w.length)}))}))); const c = String(r.marks.ceiling); if (CEILINGS.some(k => k[0] === c)) setCeiling(c); else { setCeiling('other'); setCeilOther(c); } }
     }).catch(e => setErr(e.message)); }, [code]);
   const page = plan && plan.pages.find(p => p.page === pg);
-  useEffect(() => { if (page && box.current && !scale) setScale(Math.min(1.4, (box.current.clientWidth - 8) / page.w)); }, [page]);
-  useEffect(() => { const k = e => { if (e.key === 'Escape') { if (mode) setMode(null); else close(); } }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [mode]);
+  useEffect(() => { if (page && box.current && !scale) setScale(Math.min(1.4, (box.current.clientWidth - 8) / page.w)); }, [page, step]);
+  useEffect(() => { const k = e => { if (e.key !== 'Escape' || picker) return; if (mode) setMode(null); else if (step === 'cabs') { if (sel) setSel(null); else setStep('walls'); } else close(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [mode, step, sel, picker]);
+  useEffect(() => { const f = () => area.current && setAreaW(area.current.clientWidth); f(); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, [step]);
+  useEffect(() => { if (sel && window.innerWidth <= 860) { const s = document.querySelector('.marker .mk-side'); if (s) s.scrollTop = 0; } }, [sel && sel.w, sel && sel.c]);
   const upRoom = (i, f) => setRooms(rs => rs.map((r, k) => k === i ? f({...r}) : r));
+  // the walls of a room changed: its hand-picked cabinets no longer fit, so the room goes back to automatic
+  const reshape = (i, f, dropCorners) => { if (rooms[i] && picked(rooms[i])) toast(`${rooms[i].name}: the wall changed, so its cabinets are worked out again.`);
+    upRoom(i, r => { const x = f(r); x.walls = x.walls.map(w => { const y = {...w}; delete y.cabs; return y; }); x.keepTrays = false; if (dropCorners) x.corners = []; return x; }); };
   const addRoom = () => { const name = ROOM_NAMES.find(n => !rooms.some(r => r.name === n)) || 'Room ' + (rooms.length + 1);
-    setRooms(rs => [...rs, {name, page:pg, finish:ROOM_FINISH[name] || 'white', style:'balanced', walls:[], masks:[]}]); setMode({kind:'wall', room:rooms.length, pts:[]}); };
+    setRooms(rs => [...rs, {name, page:pg, finish:ROOM_FINISH[name] || 'white', style:'balanced', walls:[], masks:[], corners:[]}]); setMode({kind:'wall', room:rooms.length, pts:[]}); };
+  // a click close to an end of a wall already marked in this room lands exactly on it, so two walls share their corner
+  const snap = (pt, ri) => { const R = 14 / (scale || 1); let best = null, bd = R;
+    for (const w of (rooms[ri] && rooms[ri].page === pg ? rooms[ri].walls : [])) for (const p of [w.p1, w.p2]) { const d = Math.hypot(p[0] - pt[0], p[1] - pt[1]); if (d < bd) { bd = d; best = p; } }
+    return best ? [best[0], best[1]] : pt; };
   const click = e => { if (!mode || !page) return; const r = e.currentTarget.getBoundingClientRect();
-    const pt = [Math.round((e.clientX - r.left) / r.width * page.w * 10) / 10, Math.round((e.clientY - r.top) / r.height * page.h * 10) / 10], pts = [...mode.pts, pt];
+    let pt = [Math.round((e.clientX - r.left) / r.width * page.w * 10) / 10, Math.round((e.clientY - r.top) / r.height * page.h * 10) / 10];
+    if (mode.kind === 'wall' && mode.pts.length < 2) pt = snap(pt, mode.room);
+    const pts = [...mode.pts, pt];
     if (mode.kind === 'wall' && pts.length === 3) { const key = mode.room + ':' + rooms[mode.room].walls.length;
-      upRoom(mode.room, x => { x.walls = [...x.walls, {p1:pts[0], p2:pts[1], inside:pts[2], length:'', open1:false, open2:false}]; x.page = pg; return x; }); setMode(null); setTimeout(() => lenRefs.current[key]?.focus(), 60); }
+      reshape(mode.room, x => { x.walls = [...x.walls, {p1:pts[0], p2:pts[1], inside:pts[2], length:'', open1:false, open2:false}]; x.page = pg; return x; }); setMode(null); setTimeout(() => lenRefs.current[key]?.focus(), 60); }
     else if (mode.kind === 'mask' && pts.length === 2) { upRoom(mode.room, x => { x.masks = [...x.masks, [Math.min(pts[0][0], pts[1][0]), Math.min(pts[0][1], pts[1][1]), Math.max(pts[0][0], pts[1][0]), Math.max(pts[0][1], pts[1][1])]]; return x; }); setMode(null); }
     else setMode({...mode, pts}); };
   const prompt = !mode ? null : mode.kind === 'mask' ? ['Click one corner of the old wardrobe to hide', 'Click the opposite corner'][mode.pts.length]
@@ -3773,17 +3964,76 @@ function WallMarker({code, client, close, done, toast}){
   const roomScale = r => { const ws = r.walls.filter(w => Number(w.length) >= 400); if (!ws.length) return 0; const b = ws.reduce((a, w) => wallPx(w) > wallPx(a) ? w : a, ws[0]); return Number(b.length) / wallPx(b); };
   const ceil = ceiling === 'other' ? Number(ceilOther) : Number(ceiling);
   const problems = [!rooms.length && 'Add a room and mark its wardrobe wall.', ...rooms.map(r => !r.walls.length ? `${r.name}: mark a wall.` : r.walls.some(w => !(Number(w.length) >= 400)) ? `${r.name}: type each wall's length in mm.` : r.name.trim().length < 2 ? 'Name every room.' : null), !(ceil >= 2400 && ceil <= 4000) && 'Enter the ceiling height (2400 to 4000 mm).'].filter(Boolean);
+  const traysIn = r => r.walls.reduce((s, w) => s + (w.cabs || []).reduce((t, c) => t + (isCornerUnit(c.m) ? 0 : ((modOf(lib, c.m) || {}).trays || 0)), 0), 0);
+  const marksOf = rs => ({ceiling:ceil, rooms:rs.map(r => ({name:r.name.trim(), page:r.page, finish:r.finish, style:r.style, masks:r.masks, corners:r.corners || [], ...(r.keepTrays && picked(r) && lib ? {trays:traysIn(r)} : {}),
+    walls:r.walls.map(w => ({p1:w.p1, p2:w.p2, inside:w.inside, length:Number(w.length), open1:!!w.open1, open2:!!w.open2, ...(w.cabs && w.cabs.length ? {cabs:w.cabs.map(cleanCab)} : {})}))}))});
+  // what the house rules make of the marks: corners found, cabinets per wall, anything that breaks a rule. Asked again a moment after every change.
+  const sig = plan && !problems.length ? JSON.stringify(marksOf(rooms)) : '';
+  useEffect(() => { const my = ++seq.current; if (!sig) { setLay(null); setLayErr(''); setLayBusy(false); return; }
+    setLayBusy(true);
+    const t = setTimeout(async () => {
+      try { const r = await API.call('POST', `/orders/${encodeURIComponent(code)}/layout`, {marks:JSON.parse(sig)}); if (my !== seq.current) return; setLay({...r, sig}); setLayErr('');
+        const f = refit.current; refit.current = null;
+        if (f && r.rooms[f.ri] && r.rooms[f.ri].walls[f.wi] && r.rooms[f.ri].walls[f.wi].cabs.length) setRooms(rs => rs.map((x, i) => i !== f.ri ? x : {...x, walls:x.walls.map((w, k) => k !== f.wi ? w : {...w, cabs:r.rooms[f.ri].walls[f.wi].cabs.map(c => ({...c}))})})); }
+      catch(e){ if (my !== seq.current) return; setLay(null); setLayErr(e.message); }
+      setLayBusy(false); }, 420);
+    return () => clearTimeout(t); }, [sig]);
   const submit = async () => { setBusy(true); setErr('');
-    try { const r = await API.call('POST', `/orders/${encodeURIComponent(code)}/versions`, {marks:{ceiling:ceil, rooms:rooms.map(r => ({name:r.name.trim(), page:r.page, finish:r.finish, style:r.style, masks:r.masks, walls:r.walls.map(w => ({p1:w.p1, p2:w.p2, inside:w.inside, length:Number(w.length), open1:!!w.open1, open2:!!w.open2}))}))}});
+    try { const r = await API.call('POST', `/orders/${encodeURIComponent(code)}/versions`, {marks:marksOf(rooms)});
       toast(`V${r.version} is being drawn. Ready in under a minute.`); done(); }
     catch(e){ setErr(e.message); } setBusy(false); };
+  const setCorner = (i, walls, v) => reshape(i, x => { x.corners = [...(x.corners || []).filter(c => !((c.walls[0] === walls[0] && c.walls[1] === walls[1]) || (c.walls[0] === walls[1] && c.walls[1] === walls[0]))), v === 'L' ? {walls, type:'L'} : {walls, type:'blind', blind:Number(v.slice(1))}]; return x; });
   const fs = page && scale ? 13 / scale : 13, sw = scale ? 3 / scale : 3;
+  const nWalls = rooms.reduce((n, r) => n + r.walls.length, 0), nCorners = lay ? lay.rooms.reduce((n, r) => n + r.corners.length, 0) : 0;
+  const fresh = !!lay && lay.sig === sig && !layBusy, layProb = fresh ? lay.problems[0] : '';   // fresh = the answer on screen belongs to the marks on screen
+  const openCabs = i => { setAr(i); setSel(null); setMode(null); setStep('cabs'); };
+
+  /* ----- step 2: cabinets by code ----- */
+  const R = lay && lay.rooms.length === rooms.length && lay.rooms[ar] && rooms[ar] && lay.rooms[ar].walls.length === rooms[ar].walls.length ? lay.rooms[ar] : null, room = rooms[ar];
+  const cabsOf = wi => { const w = room.walls[wi]; return w.cabs && w.cabs.length ? w.cabs : (R && R.walls[wi] ? R.walls[wi].cabs : []); };
+  // the first change freezes the whole room: every wall keeps the cabinets shown, and only what the person changes moves
+  const edit = (wi, fn) => { if (!R) return; setRooms(rs => rs.map((r, i) => { if (i !== ar) return r;
+    const walls = r.walls.map((w, k) => ({...w, cabs:(w.cabs && w.cabs.length ? w.cabs : R.walls[k].cabs).map(c => ({...c}))}));
+    fn(walls[wi].cabs, walls); return {...r, walls}; })); };
+  const pairOf = (wi, ci) => { const end = ci === 0 && R.walls[wi].ends[0] === 'LC' ? 'L' : 'R', c = R.corners.find(x => (x.walls[0] === wi && x.ends[0] === end) || (x.walls[1] === wi && x.ends[1] === end)); if (!c) return null;
+    const o = c.walls[0] === wi ? 1 : 0; return {wall:c.walls[o], end:c.ends[o]}; };
+  const singles = () => lib.modules.filter(m => modAllowed(m, R.body, true)).map(m => m.code);
+  const spare = cs => { const used = new Set(cs.map(x => x.m)); return singles().filter(m => !used.has(m) && !modOf(lib, m).trays); };
+  const ops = {
+    mod:m => edit(sel.w, cs => { const c = cs[sel.c]; c.m = m; if (c.glass && !modAllowed(modOf(lib, m), R.body, c.w <= 600, true)) delete c.glass; }),
+    width:v => edit(sel.w, cs => { const c = cs[sel.c]; c.w = v; if (v > 600) delete c.hinge; }),
+    lc:v => edit(sel.w, (cs, walls) => { cs[sel.c].w = v; const p = pairOf(sel.w, sel.c); if (p) { const oc = walls[p.wall].cabs, t = p.end === 'L' ? oc[0] : oc[oc.length - 1]; if (t && t.m === 'LC') t.w = v; } }),
+    door:v => edit(sel.w, cs => { cs[sel.c].door = v; }),
+    flag:(k, v) => edit(sel.w, cs => { const c = cs[sel.c]; if (v) c[k] = v; else delete c[k]; if (k === 'open' && v) { delete c.glass; delete c.hinge; } }),
+    split:() => edit(sel.w, cs => { const c = cs[sel.c], a = Math.floor(c.w / 2), free = spare(cs), keep = singles().includes(c.m) ? c.m : null;
+      cs.splice(sel.c, 1, {m:keep ?? free.shift() ?? singles()[0], w:a, hinge:'L'}, {m:free.shift() ?? singles()[0], w:c.w - a, hinge:'R'}); }),
+    join:() => edit(sel.w, cs => { const a = cs[sel.c], b = cs[sel.c + 1]; cs.splice(sel.c, 2, {m:modAllowed(modOf(lib, a.m), R.body, false) ? a.m : b.m, w:a.w + b.w, ...(a.glass || b.glass ? {glass:true} : {})}); }),
+    move:d => { edit(sel.w, cs => { const t = cs[sel.c]; cs[sel.c] = cs[sel.c + d]; cs[sel.c + d] = t; }); setSel({w:sel.w, c:sel.c + d}); },
+    remove:() => { edit(sel.w, cs => { cs.splice(sel.c, 1); }); setSel(null); },
+    add:wi => { const cs0 = cabsOf(wi), at = cs0.length && isCornerUnit(cs0[cs0.length - 1].m) && R.walls[wi].ends[1] !== 'wall' && R.walls[wi].ends[1] !== 'open' ? cs0.length - 1 : cs0.length;
+      edit(wi, cs => { cs.splice(at, 0, {m:spare(cs)[0] ?? singles()[0], w:450, hinge:'L'}); }); setSel({w:wi, c:at}); },
+    refit:wi => { if (!R || !(room.walls[wi].cabs && room.walls[wi].cabs.length)) return; refit.current = {ri:ar, wi}; setSel(null);
+      setRooms(rs => rs.map((r, i) => i !== ar ? r : {...r, walls:r.walls.map((w, k) => { const y = {...w}; if (k === wi) delete y.cabs; else y.cabs = (w.cabs && w.cabs.length ? w.cabs : R.walls[k].cabs).map(c => ({...c})); return y; })})); },
+    auto:() => { setSel(null); upRoom(ar, x => { x.walls = x.walls.map(w => { const y = {...w}; delete y.cabs; return y; }); x.keepTrays = false; return x; }); }
+  };
+  const quick = wi => { const W = R.walls[wi], cs = cabsOf(wi), sum = cs.reduce((s, c) => s + (Number(c.w) || 0), 0), left = W.run - sum, canL = W.ends[0] === 'wall' || W.ends[0] === 'butt', canR = W.ends[1] === 'wall' || W.ends[1] === 'butt', roomF = (canL ? 100 : 0) + (canR ? 100 : 0);
+    const ft = Math.max(0, Math.min(left, roomF)), fl = !canL ? 0 : !canR ? ft : Math.floor(ft / 2);
+    return {sum, fill:[fl, ft - fl], msg:!cs.length ? '' : left < 0 ? `The cabinets are ${-left} mm wider than the wall. Make one narrower, or remove one.` : left > roomF ? `The cabinets stop ${left - roomF} mm short of the wall${roomF ? ' (fillers already at 100)' : ''}. Make one wider, or add one.` : ''}; };
+  const sc = step === 'cabs' && R && sel && cabsOf(sel.w)[sel.c] ? cabsOf(sel.w)[sel.c] : null, scMod = sc && !isCornerUnit(sc.m) ? modOf(lib, sc.m) : null;
+  const allCabs = step === 'cabs' && R ? room.walls.flatMap((_, wi) => cabsOf(wi)) : [];
+  const nTrays = allCabs.reduce((t, c) => t + (isCornerUnit(c.m) ? 0 : ((modOf(lib, c.m) || {}).trays || 0)), 0), nGlass = allCabs.filter(c => c.glass && !c.open).length;
+  const localProb = step === 'cabs' && R ? room.walls.map((_, wi) => quick(wi).msg && `Wall ${'ABCD'[wi]}: ${quick(wi).msg}`).filter(Boolean)[0] : '';
+  const cabProb = problems[0] || localProb || layErr || (fresh ? (lay.rooms.flatMap(r => r.problems)[0] || '') : '');
+
   return html`<div className="marker" role="dialog" aria-modal="true" aria-label="Mark the walls">
-    <header className="mk-head"><div><span className="kicker">Mark the walls · ${code}</span><h2>${client}</h2></div>
-      <div className="inline" style=${{gap:6}}>${plan && plan.pages.length > 1 && html`<select className="sel" value=${pg} onChange=${e => { setPg(Number(e.target.value)); setScale(0); setMode(null); }} aria-label="Plan page">${plan.pages.map(p => html`<option key=${p.page} value=${p.page}>Page ${p.page}</option>`)}</select>`}
-        <button className="btn small" onClick=${() => setScale(s => Math.max(.15, s / 1.3))} aria-label="Zoom out">−</button><button className="btn small" onClick=${() => setScale(s => Math.min(4, s * 1.3))} aria-label="Zoom in">+</button>
-        <button className="btn small" onClick=${() => page && box.current && setScale((box.current.clientWidth - 8) / page.w)}>Fit</button><button className="icon-btn" onClick=${close} aria-label="Close"><${Icon} n="x"/></button></div></header>
-    <div className="mk-body">
+    <header className="mk-head"><div><span className="kicker">${step === 'walls' ? 'Mark the walls' : 'Cabinets by code'} · ${code}</span><h2>${client}</h2></div>
+      <div className="inline" style=${{gap:6}}>
+        <div className="mk-steps" role="tablist" aria-label="Steps"><button role="tab" aria-selected=${step === 'walls'} onClick=${() => setStep('walls')}>1 Walls</button><button role="tab" aria-selected=${step === 'cabs'} disabled=${!lay || !lib} onClick=${() => openCabs(Math.min(ar, rooms.length - 1))}>2 Cabinets</button></div>
+        ${step === 'walls' && html`<${React.Fragment}>${plan && plan.pages.length > 1 && html`<select className="sel" value=${pg} onChange=${e => { setPg(Number(e.target.value)); setScale(0); setMode(null); }} aria-label="Plan page">${plan.pages.map(p => html`<option key=${p.page} value=${p.page}>Page ${p.page}</option>`)}</select>`}
+          <button className="btn small" onClick=${() => setScale(s => Math.max(.15, s / 1.3))} aria-label="Zoom out">−</button><button className="btn small" onClick=${() => setScale(s => Math.min(4, s * 1.3))} aria-label="Zoom in">+</button>
+          <button className="btn small" onClick=${() => page && box.current && setScale((box.current.clientWidth - 8) / page.w)}>Fit</button><//>`}
+        <button className="icon-btn" onClick=${close} aria-label="Close"><${Icon} n="x"/></button></div></header>
+    ${step === 'walls' ? html`<div className="mk-body">
       <div className="mk-plan" ref=${box}>
         ${prompt && html`<div className="mk-prompt"><b>${mode.pts.length + 1}</b>${prompt}<button className="linkbtn" style=${{margin:'0 0 0 auto',color:'#fff'}} onClick=${() => setMode(null)}>Cancel</button></div>`}
         ${!plan && !err && html`<p className="sub" style=${{padding:20}}>Opening the plan…</p>`}
@@ -3791,6 +4041,11 @@ function WallMarker({code, client, close, done, toast}){
           <img src=${page.url} alt="Floor plan" draggable="false" style=${{width:'100%',height:'100%',display:'block',userSelect:'none'}}/>
           <svg viewBox=${`0 0 ${page.w} ${page.h}`} onClick=${click} style=${{position:'absolute',inset:0,width:'100%',height:'100%',cursor:mode ? 'crosshair' : 'default',touchAction:'pan-x pan-y'}}>
             ${rooms.map((r, i) => r.page !== pg ? null : html`<g key=${i}>
+              ${lay && lay.rooms.length === rooms.length && lay.rooms[i].walls.length === r.walls.length ? lay.rooms[i].walls.map((W, k) => { const f = W.foot; if (!f || !W.run) return null;
+                const cs = r.walls[k].cabs && r.walls[k].cabs.length ? r.walls[k].cabs : W.cabs, lo = W.horiz ? f[0] : f[1], hi = W.horiz ? f[2] : f[3], q = (hi - lo) / W.run; let p = W.fill[0]; const cuts = [];
+                cs.slice(0, -1).forEach(c => { p += Number(c.w) || 0; cuts.push(W.rev ? hi - p * q : lo + p * q); });
+                return html`<g key=${'f' + k}><rect x=${f[0]} y=${f[1]} width=${f[2] - f[0]} height=${f[3] - f[1]} fill="rgba(244,0,9,.13)" stroke="#F40009" strokeWidth=${sw / 3}/>
+                  ${cuts.map((c, n) => W.horiz ? html`<line key=${n} x1=${c} y1=${f[1]} x2=${c} y2=${f[3]} stroke="#F40009" strokeWidth=${sw / 4}/>` : html`<line key=${n} x1=${f[0]} y1=${c} x2=${f[2]} y2=${c} stroke="#F40009" strokeWidth=${sw / 4}/>`)}</g>`; }) : null}
               ${r.masks.map((m, k) => html`<rect key=${'m' + k} x=${m[0]} y=${m[1]} width=${m[2] - m[0]} height=${m[3] - m[1]} fill="rgba(26,26,26,.18)" stroke="#1A1A1A" strokeWidth=${sw / 2} strokeDasharray=${`${sw * 2} ${sw * 2}`}/>`)}
               ${r.walls.map((w, k) => html`<g key=${k}><line x1=${w.p1[0]} y1=${w.p1[1]} x2=${w.p2[0]} y2=${w.p2[1]} stroke="#F40009" strokeWidth=${sw * 1.6} strokeLinecap="square"/>
                 <line x1=${(w.p1[0] + w.p2[0]) / 2} y1=${(w.p1[1] + w.p2[1]) / 2} x2=${w.inside[0]} y2=${w.inside[1]} stroke="#F40009" strokeWidth=${sw / 2.5} strokeDasharray=${`${sw * 2} ${sw * 2}`}/>
@@ -3802,28 +4057,90 @@ function WallMarker({code, client, close, done, toast}){
           </svg></div>`}
       </div>
       <aside className="mk-side">
-        <p className="hint" style=${{margin:'0 0 12px'}}>For each wardrobe wall: click its two ends, click inside the room, then type the wall's length. The cabinets, drawings and quotation are worked out from that. No AI credits are used.</p>
+        <p className="hint" style=${{margin:'0 0 12px'}}>For each wardrobe wall: click its two ends, click inside the room, then type the wall's length. Where two walls meet, a corner unit goes in by itself. The cabinets, drawings and quotation are worked out from that by the house rules. No AI is used.</p>
         <label className="mk-f">Ceiling height<select value=${ceiling} onChange=${e => setCeiling(e.target.value)}>${CEILINGS.map(([v, n]) => html`<option key=${v} value=${v}>${n}</option>`)}<option value="other">Other (mm)…</option></select></label>
         ${ceiling === 'other' && html`<label className="mk-f">Ceiling in mm<input inputMode="numeric" value=${ceilOther} onInput=${e => setCeilOther(e.target.value.replace(/\D/g, ''))} placeholder="e.g. 3300"/></label>`}
-        ${rooms.map((r, i) => { const sc = roomScale(r); return html`<div key=${i} className="mk-room">
-          <div className="inline" style=${{gap:6}}><input value=${r.name} onInput=${e => upRoom(i, x => ({...x, name:e.target.value}))} list="mk-rooms" aria-label="Room name" style=${{flex:1,fontWeight:600}}/><button className="icon-btn" onClick=${() => { setRooms(rs => rs.filter((_, k) => k !== i)); setMode(null); }} aria-label=${'Remove ' + r.name} title="Remove room"><${Icon} n="x" s=${14}/></button></div>
+        ${rooms.map((r, i) => { const sc2 = roomScale(r), L = fresh && lay.rooms[i] && lay.rooms[i].walls.length === r.walls.length ? lay.rooms[i] : null; return html`<div key=${i} className="mk-room">
+          <div className="inline" style=${{gap:6}}><input value=${r.name} onInput=${e => upRoom(i, x => ({...x, name:e.target.value}))} list="mk-rooms" aria-label="Room name" style=${{flex:1,fontWeight:600}}/><button className="icon-btn" onClick=${() => { setRooms(rs => rs.filter((_, k) => k !== i)); setMode(null); setAr(0); }} aria-label=${'Remove ' + r.name} title="Remove room"><${Icon} n="x" s=${14}/></button></div>
           <div className="mk-2"><label className="mk-f">Finish<select value=${r.finish} onChange=${e => upRoom(i, x => ({...x, finish:e.target.value}))}>${(plan?.finishes || []).map(f => html`<option key=${f} value=${f}>${f[0].toUpperCase() + f.slice(1)}</option>`)}</select></label>
-            <label className="mk-f">Inside<select value=${r.style} onChange=${e => upRoom(i, x => ({...x, style:e.target.value}))}>${MSTYLES.map(([v, n]) => html`<option key=${v} value=${v}>${n}</option>`)}</select></label></div>
-          ${r.walls.map((w, k) => { const est = sc && wallPx(w) * sc, off = est && Number(w.length) >= 400 && Math.abs(est - Number(w.length)) / Number(w.length) > .08;
-            return html`<div key=${k} className="mk-wall"><div className="inline" style=${{gap:8}}><b className="mk-tag">${'ABCD'[k]}</b><input ref=${el => { lenRefs.current[i + ':' + k] = el; }} inputMode="numeric" value=${w.length} onInput=${e => upRoom(i, x => { x.walls = x.walls.map((y, z) => z === k ? {...y, length:e.target.value.replace(/\D/g, '').slice(0, 4)} : y); return x; })} placeholder="Length in mm" aria-label=${'Wall ' + 'ABCD'[k] + ' length in mm'} style=${{flex:1}}/><span className="sub">mm</span>
-                <button className="icon-btn" onClick=${() => upRoom(i, x => { x.walls = x.walls.filter((_, z) => z !== k); return x; })} aria-label="Remove wall" title="Remove wall"><${Icon} n="x" s=${14}/></button></div>
+            <label className="mk-f">Inside<select value=${r.style} disabled=${picked(r)} onChange=${e => upRoom(i, x => ({...x, style:e.target.value}))}>${MSTYLES.map(([v, n]) => html`<option key=${v} value=${v}>${n}</option>`)}</select></label></div>
+          ${r.walls.map((w, k) => { const est = sc2 && wallPx(w) * sc2, off = est && Number(w.length) >= 400 && Math.abs(est - Number(w.length)) / Number(w.length) > .08, LW = L && L.walls[k], n = LW ? LW.cabs.length : 0;
+            return html`<div key=${k} className="mk-wall"><div className="inline" style=${{gap:8}}><b className="mk-tag">${'ABCD'[k]}</b><input ref=${el => { lenRefs.current[i + ':' + k] = el; }} inputMode="numeric" value=${w.length} onInput=${e => { const v = e.target.value.replace(/\D/g, '').slice(0, 4); if (v !== w.length) reshape(i, x => { x.walls = x.walls.map((y, z) => z === k ? {...y, length:v} : y); return x; }); }} placeholder="Length in mm" aria-label=${'Wall ' + 'ABCD'[k] + ' length in mm'} style=${{flex:1}}/><span className="sub">mm</span>
+                <button className="icon-btn" onClick=${() => reshape(i, x => { x.walls = x.walls.filter((_, z) => z !== k); return x; }, true)} aria-label="Remove wall" title="Remove wall"><${Icon} n="x" s=${14}/></button></div>
               ${off ? html`<p className="mk-warn">On the plan this wall measures about ${Math.round(est / 10) * 10} mm by wall A's scale. Check the length.</p>` : null}
-              <div className="inline" style=${{gap:14,marginTop:6}}><label className="check"><input type="checkbox" checked=${!!w.open1} onChange=${() => upRoom(i, x => { x.walls = x.walls.map((y, z) => z === k ? {...y, open1:!y.open1} : y); return x; })}/>End 1 is open</label><label className="check"><input type="checkbox" checked=${!!w.open2} onChange=${() => upRoom(i, x => { x.walls = x.walls.map((y, z) => z === k ? {...y, open2:!y.open2} : y); return x; })}/>End 2 is open</label></div></div>`; })}
+              <div className="inline" style=${{gap:14,marginTop:6}}>${[['open1', 'End 1', LW && LW.ends[LW.p1]], ['open2', 'End 2', LW && LW.ends[1 - LW.p1]]].map(([key, label, end]) => end && end !== 'wall' && end !== 'open'
+                ? html`<span key=${key} className="mk-note" style=${{margin:0}}>${label}: ${end === 'butt' ? 'stops at the other wall' : 'corner unit'}</span>`
+                : html`<label key=${key} className="check"><input type="checkbox" checked=${!!w[key]} onChange=${() => reshape(i, x => { x.walls = x.walls.map((y, z) => z === k ? {...y, [key]:!y[key]} : y); return x; })}/>${label} is open</label>`)}</div>
+              ${LW ? (LW.error ? html`<p className="mk-warn">${LW.error.replace(r.name.trim() + ', wall ' + 'ABCD'[k] + ': ', '')}</p>` : html`<p className="mk-note">${plural(n, 'cabinet')}${LW.cabs.some(c => c.m === 'LC') ? ', with the L corner unit' : LW.cabs.some(c => c.m === 'BL' || c.m === 'BR') ? ', with the blind corner' : ''}${LW.run !== LW.length ? `, over ${LW.run} mm` : ''}; fillers ${LW.fill[0]} + ${LW.fill[1]}${LW.manual ? '; picked by hand' : ''}</p>`) : null}</div>`; })}
+          ${L && L.corners.map((c, n) => { const a = 'ABCD'[c.walls[0]], b = 'ABCD'[c.walls[1]];
+            return html`<label key=${'c' + n} className="mk-f mk-corner">Where walls ${a} and ${b} meet
+              <select value=${c.type === 'L' ? 'L' : 'B' + c.blind} onChange=${e => setCorner(i, c.walls, e.target.value)}>
+                <option value="L">L corner unit</option><option value=${'B' + c.walls[0]}>Blind corner on wall ${a}</option><option value=${'B' + c.walls[1]}>Blind corner on wall ${b}</option></select>
+              <span className="mk-note">${c.type === 'L' ? `One ${c.w} mm corner unit shared by both walls, with a door on each.` : `Wall ${'ABCD'[c.blind]} runs into the corner; wall ${c.blind === c.walls[0] ? b : a} starts 600 mm in front of it.`}${!c.chosen && c.type === 'blind' ? ' An L corner unit does not fit these lengths.' : ''}</span></label>`; })}
+          ${picked(r) ? html`<p className="mk-note" style=${{marginTop:8}}>Cabinets picked by hand. <button className="linkbtn" style=${{margin:0}} onClick=${() => openCabs(i)}>Change them</button> or <button className="linkbtn" style=${{margin:0}} onClick=${() => upRoom(i, x => { x.walls = x.walls.map(w => { const y = {...w}; delete y.cabs; return y; }); x.keepTrays = false; return x; })}>go back to automatic</button>.</p>` : null}
           <div className="inline" style=${{gap:6,flexWrap:'wrap',marginTop:8}}>${r.walls.length < 4 && html`<button className="btn small" onClick=${() => { setPg(r.walls.length ? r.page : pg); setMode({kind:'wall', room:i, pts:[]}); }}><${Icon} n="plus" s=${13}/>${r.walls.length ? 'Another wall' : 'Mark wall'}</button>`}
             <button className="btn small ghost" onClick=${() => setMode({kind:'mask', room:i, pts:[]})}>Hide old wardrobe</button>${r.masks.length > 0 && html`<button className="linkbtn" style=${{margin:0}} onClick=${() => upRoom(i, x => ({...x, masks:[]}))}>Clear ${r.masks.length} hidden</button>`}</div>
         </div>`; })}
         <datalist id="mk-rooms">${ROOM_NAMES.map(n => html`<option key=${n} value=${n}/>`)}</datalist>
         <button className="btn" style=${{width:'100%',marginTop:10}} onClick=${addRoom} disabled=${!!mode || rooms.length >= 10}><${Icon} n="plus" s=${14}/>Add room</button>
-        ${err && html`<p className="mk-warn" style=${{marginTop:12}}>${err}</p>`}
-        <div className="mk-foot">${problems.length ? html`<span className="sub">${problems[0]}</span>` : html`<span className="sub">${rooms.length} room${rooms.length === 1 ? '' : 's'}, ${rooms.reduce((n, r) => n + r.walls.length, 0)} wall${rooms.reduce((n, r) => n + r.walls.length, 0) === 1 ? '' : 's'}. Free.</span>`}
-          <button className="btn primary" disabled=${busy || problems.length > 0 || !!mode} onClick=${submit}>${busy ? 'Checking…' : 'Design and draw'}</button></div>
+        ${(err || layErr) && html`<p className="mk-warn" style=${{marginTop:12}}>${err || layErr}</p>`}
+        <div className="mk-foot"><span className="sub">${problems[0] || layProb || (layBusy ? 'Working out the cabinets…' : `${plural(rooms.length, 'room')}, ${plural(nWalls, 'wall')}${nCorners ? ', ' + plural(nCorners, 'corner') : ''}. No AI, no cost.`)}</span>
+          <div className="inline" style=${{gap:6,flexWrap:'nowrap'}}><button className="btn" disabled=${!lay || !lib || !!mode || problems.length > 0} onClick=${() => openCabs(0)} title="See every cabinet and change its inside by code">Cabinets</button>
+            <button className="btn primary" disabled=${busy || problems.length > 0 || !!mode || !fresh || !!layProb} onClick=${submit}>${busy ? 'Checking…' : 'Design and draw'}</button></div></div>
       </aside>
-    </div></div>`;
+    </div>` : html`<div className="mk-body">
+      <div className="cab-area" ref=${area}>
+        ${rooms.length > 1 && html`<div className="chips" role="tablist" aria-label="Rooms">${rooms.map((r, i) => html`<button key=${i} role="tab" className="chip" aria-pressed=${ar === i} onClick=${() => { setAr(i); setSel(null); }}>${r.name}</button>`)}</div>`}
+        ${!R || !lib ? html`<p className="sub" style=${{padding:8}}>${layErr || libErr || problems[0] || 'Working out the cabinets…'}</p>` : room.walls.map((_, wi) => { const W = R.walls[wi], cs = cabsOf(wi), qk = quick(wi), srv = fresh && !qk.msg && W.error ? W.error.replace(room.name.trim() + ', wall ' + 'ABCD'[wi] + ', ', '').replace(room.name.trim() + ', wall ' + 'ABCD'[wi] + ': ', '') : '';
+          return html`<section key=${wi} className="cab-wall" aria-label=${'Wall ' + 'ABCD'[wi]}>
+            <div className="cab-wall-h"><h4>Wall ${'ABCD'[wi]}</h4><span className="num">${W.length} mm${W.run !== W.length ? `, cabinets over ${W.run} mm (it starts 600 in front of the other wall)` : ''}</span>
+              <span className="sub num">Fillers ${qk.fill[0]} + ${qk.fill[1]}</span>
+              <span className="grow"></span>
+              <button className="btn small ghost" onClick=${() => ops.add(wi)}><${Icon} n="plus" s=${13}/>Cabinet</button>
+              ${room.walls[wi].cabs && room.walls[wi].cabs.length ? html`<button className="btn small ghost" onClick=${() => ops.refit(wi)} title="Let the house rules divide this wall again">Fit again</button>` : null}</div>
+            <div className="cab-strip">${cs.length ? html`<${WallStrip} lib=${lib} wall=${W} cabs=${cs} body=${R.body} loft=${R.loft} sel=${sel && sel.w === wi ? sel.c : null} onSel=${c => setSel({w:wi, c})} maxW=${Math.max(280, areaW - 60)} maxH=${areaW < 560 ? 200 : areaW < 900 ? 260 : 330}/>` : html`<p className="hint" style=${{margin:0}}>No cabinets yet on this wall.</p>`}</div>
+            ${(qk.msg || srv) && html`<p className="mk-warn">${qk.msg || srv}</p>`}
+          </section>`; })}
+      </div>
+      <aside className="mk-side">
+        ${R && lib && html`<${React.Fragment}>
+          <div className="cab-sum"><b>${room.name}</b><span className="sub num">${R.body} mm wardrobe + ${R.loft} mm loft</span>
+            <span className=${'num' + (nTrays !== lib.rules.trays && picked(room) && !room.keepTrays ? ' bad' : '')}>Accessory trays: ${nTrays} of ${lib.rules.trays}${nTrays < lib.rules.trays && !picked(room) ? ' (these walls are too short for more)' : ''}</span>
+            ${nTrays !== lib.rules.trays && picked(room) ? html`<label className="check" style=${{fontSize:13}}><input type="checkbox" checked=${!!room.keepTrays} onChange=${() => upRoom(ar, x => ({...x, keepTrays:!x.keepTrays}))}/>Keep ${nTrays} in this room</label>` : null}
+            <span className=${'num' + (nGlass ? '' : ' bad')}>Glass shutters: ${nGlass}${nGlass ? '' : ' (one is needed)'}</span>
+            ${picked(room) ? html`<button className="linkbtn" style=${{margin:0}} onClick=${ops.auto}>Put this room back to automatic</button>` : html`<span className="mk-note">Worked out by the house rules. Click a cabinet to change it.</span>`}</div>
+          ${!sc ? html`<p className="hint" style=${{margin:'14px 0 0'}}>Click a cabinet in the drawing to change its inside by code, its width or its shutter.</p>` : html`<div className="cab-edit">
+            <h3>Wall ${'ABCD'[sel.w]}, cabinet ${sel.c + 1}</h3>
+            ${sc.m === 'LC' ? html`<${React.Fragment}><p style=${{margin:0}}><b>L corner unit.</b> One unit shared with the other wall; each wall gets a door of ${sc.w - 600} mm.</p>
+                <label className="mk-f">Width along each wall<select value=${sc.w} onChange=${e => ops.lc(Number(e.target.value))}>${lib.rules.lc.map(v => html`<option key=${v} value=${v}>${v} mm (door ${v - 600})</option>`)}</select></label>
+                <p className="mk-note">Both walls change together. To use a blind corner instead, choose it on the Walls step.</p><//>`
+            : isCornerUnit(sc.m) ? html`<${React.Fragment}><p style=${{margin:0}}><b>Blind corner.</b> The blind part is hidden behind the other wall's cabinets.</p>
+                <div className="mk-2"><label className="mk-f">Width (1000 to 1200)<${NumField} value=${sc.w} min=${1000} max=${1200} label="Blind corner width" onCommit=${ops.width}/></label>
+                  <label className="mk-f">Door (400 to 599)<${NumField} value=${sc.door || 500} min=${400} max=${599} label="Blind corner door width" onCommit=${ops.door}/></label></div>
+                <p className="mk-note">Blind part: ${sc.w - (sc.door || 0)} mm. It must be at least 600 where another wall stands in front of it.</p><//>`
+            : html`<${React.Fragment}>
+                <div className="cab-mod">${scMod ? html`<${ModThumb} lib=${lib} mod=${scMod} body=${R.body} form=${sc.w <= 600 ? 'S' : 'D'} px=${70}/>` : null}
+                  <div><b className="num" style=${{fontSize:18,fontWeight:600}}>${cabName(sc)}</b><p style=${{margin:'2px 0 8px'}}>${scMod ? scMod.use : 'Not in the library'}</p><button className="btn small" onClick=${() => setPicker(true)}>Change the inside</button></div></div>
+                <label className="mk-f" style=${{marginTop:12}}>Width in mm<${NumField} value=${sc.w} min=${300} max=${1300} label="Cabinet width in mm" onCommit=${ops.width}/></label>
+                <div className="chips" role="group" aria-label="Common widths">${(sc.w <= 600 ? [400, 450, 500, 550, 590] : [800, 850, 900]).map(v => html`<button key=${v} className="chip" aria-pressed=${sc.w === v} onClick=${() => ops.width(v)}>${v}</button>`)}</div>
+                <p className="mk-note">${sc.w <= 600 ? 'One door: 400 to 599 wide.' : 'Two doors: 800 to 900 wide.'}</p>
+                <label className="check"><input type="checkbox" checked=${!!sc.glass && !sc.open} disabled=${!!sc.open || !modAllowed(scMod, R.body, sc.w <= 600, true)} onChange=${() => ops.flag('glass', !sc.glass)}/>Glass shutter${scMod && !modAllowed(scMod, R.body, sc.w <= 600, true) ? ' (not for this module)' : ''}</label>
+                <label className="check"><input type="checkbox" checked=${!!sc.open} onChange=${() => ops.flag('open', !sc.open)}/>Open, no shutter</label>
+                ${sc.w <= 600 && !sc.open ? html`<div className="inline" style=${{gap:6}}><span className="sub">Hinge</span>${[['L','Left'],['R','Right']].map(([v, n]) => html`<button key=${v} className="chip" aria-pressed=${(sc.hinge || ((R.walls[sel.w].cabs[sel.c] || {}).hinge) || 'L') === v} onClick=${() => ops.flag('hinge', v)}>${n}</button>`)}</div>` : null}
+                <div className="inline" style=${{gap:6,marginTop:6}}>
+                  ${sc.w >= 800 ? html`<button className="btn small ghost" onClick=${ops.split} title="Two one-door cabinets in its place">Split in two</button>` : null}
+                  ${(() => { const nx = cabsOf(sel.w)[sel.c + 1]; return sc.w <= 600 && nx && !isCornerUnit(nx.m) && nx.w <= 600 && sc.w + nx.w >= 800 && sc.w + nx.w <= 900 ? html`<button className="btn small ghost" onClick=${ops.join} title="One two-door cabinet in place of this one and the next">Join with next</button>` : null; })()}
+                  ${(() => { const pv = cabsOf(sel.w)[sel.c - 1], nx = cabsOf(sel.w)[sel.c + 1]; return html`<${React.Fragment}><button className="btn small ghost" disabled=${!pv || isCornerUnit(pv.m)} onClick=${() => ops.move(-1)} aria-label="Move left">←</button><button className="btn small ghost" disabled=${!nx || isCornerUnit(nx.m)} onClick=${() => ops.move(1)} aria-label="Move right">→</button><//>`; })()}
+                  <button className="btn small ghost" disabled=${cabsOf(sel.w).length < 2} onClick=${ops.remove}>Remove</button></div><//>`}
+          </div>`}<//>`}
+        ${err && html`<p className="mk-warn" style=${{marginTop:12}}>${err}</p>`}
+        <div className="mk-foot"><span className=${'sub' + (cabProb ? ' bad' : '')}>${cabProb || (layBusy ? 'Checking the rules…' : 'Every rule is met. No AI, no cost.')}</span>
+          <div className="inline" style=${{gap:6,flexWrap:'nowrap'}}><button className="btn" onClick=${() => setStep('walls')}>Walls</button>
+            <button className="btn primary" disabled=${busy || !fresh || !!cabProb} onClick=${submit}>${busy ? 'Checking…' : 'Design and draw'}</button></div></div>
+      </aside>
+    </div>`}
+    ${picker && sc && scMod !== undefined && lib && R && html`<${ModulePicker} lib=${lib} body=${R.body} single=${sc.w <= 600} current=${Number(sc.m)} used=${new Set(cabsOf(sel.w).map(c => c.m))} close=${() => setPicker(false)} pick=${m => { ops.mod(m); setPicker(false); }}/>`}
+  </div>`;
 }
 
 /* ---------- the job file: one order code from lead to complaint ---------- */
@@ -3863,7 +4180,7 @@ function OrderDrawer({code, erp, ui, ops, call, toast, close}){
   const load = async () => { try { const r = await API.call('GET', `/orders/${encodeURIComponent(code)}`); setO(r.order); setErr('');
     const s2 = r.order.versions.map(v => v.version + v.status).join() + (r.order.project?.id || ''); if (sig.current && sig.current !== s2) ui.refresh(); sig.current = s2; } catch(e){ setErr(e.message); } };
   useEffect(() => { load(); }, [code]);
-  useEffect(() => { if (o && !picked.current) setAtRaw(journeyOf(o).current); }, [o]);
+  useEffect(() => { if (o && !picked.current) { picked.current = true; setAtRaw(journeyOf(o).current); } }, [o]);   // the step is chosen once, when the job file opens; it does not jump while a design finishes
   const autoMark = useRef(false);
   useEffect(() => { if (o && !autoMark.current && o.status === 'marking' && !o.versions.length) { autoMark.current = true; setModal('mark'); } }, [o]);
   const askAuto = async () => { setBusy(true); const r = await call('POST', `/orders/${encodeURIComponent(code)}/versions`, {auto:true}, 'Claude is reading the plan. This takes 5 to 15 minutes.'); setBusy(false); if (r) load(); };
@@ -3906,15 +4223,19 @@ function OrderDrawer({code, erp, ui, ops, call, toast, close}){
               : empty('This order has no lead because no mobile number was given. Add the client as a lead with their number to follow up on WhatsApp and to start a project.')}
           <//>
           <${JSec} at=${at} id="proposal" act=${o.plan.url && html`<a className="btn small" href=${o.plan.url} target="_blank" rel="noopener">Floor plan</a>`}>
-            ${!o.engine.key && html`<div className="banner warn" style=${{marginBottom:12}}>The designer needs the Claude API key on the server (Hostinger → Environment variables → ANTHROPIC_API_KEY).</div>`}
-            ${o.engine.key && o.engine.state !== 'ready' && html`<div className="banner" style=${{marginBottom:12}}>The drawing tools are starting on the server (${o.engine.state}). The order starts by itself.</div>`}
-            ${!o.versions.length && html`<div><p style=${{marginTop:0}}>No design yet. Mark the wardrobe walls on the plan and the cabinets, drawings and quotation are made by the house rules in under a minute, at no cost.</p>
-              <div className="inline" style=${{gap:8,flexWrap:'wrap'}}><button className="btn primary" onClick=${() => setModal('mark')}>Mark the walls (free)</button><button className="btn" disabled=${busy} onClick=${askAuto}>Auto-read with Claude (uses credits)</button></div></div>`}
+            ${o.engine.ai && !o.engine.key && html`<div className="banner warn" style=${{marginBottom:12}}>Auto-read with Claude needs the Claude API key on the server (Hostinger → Environment variables → ANTHROPIC_API_KEY). Marking the walls works without it.</div>`}
+            ${o.engine.state !== 'ready' && html`<div className="banner" style=${{marginBottom:12}}>The drawing tools are starting on the server (${o.engine.state}). The order starts by itself.</div>`}
+            ${!o.versions.length && html`<div><p style=${{marginTop:0}}>No design yet. Mark the wardrobe walls on the plan; corners are found by themselves, and the cabinets, drawings and quotation are made by the house rules in under a minute. No AI, no cost.</p>
+              <div className="inline" style=${{gap:8,flexWrap:'wrap'}}><button className="btn primary" onClick=${() => setModal('mark')}>Mark the walls</button>${o.engine.ai ? html`<button className="btn" disabled=${busy} onClick=${askAuto}>Auto-read with Claude (uses credits)</button>` : null}</div></div>`}
             <div style=${{display:'grid',gap:12}}>${o.versions.map((v, i) => html`<${OrderVersion} key=${v.id} v=${v} o=${o} erp=${erp} first=${i === 0} share=${share} retry=${() => newVersion(true)} busy=${busy} generate=${generate}/>`)}</div>
             ${latest && !live && latest.status === 'ready' && html`<div className="box" style=${{marginTop:12}}>
-              <b style=${{fontWeight:600}}>Client wants changes? Make V${latest.version + 1}</b><p className="hint" style=${{margin:'4px 0 8px'}}>V${latest.version} stays as it is. Free: <button className="linkbtn" style=${{margin:0,color:'var(--red)'}} onClick=${() => setModal('mark')}>change the walls, finish or inside style on the plan</button>. Or write the changes for Claude (uses credits):</p>
-              <textarea rows="3" style=${{width:'100%',font:'inherit',padding:10}} value=${req} onInput=${e => setReq(e.target.value)} placeholder="e.g. Dressing unit on wall B, locker in the master, light oak instead of walnut"></textarea>
-              <div className="inline" style=${{justifyContent:'flex-end',marginTop:8}}><button className="btn" disabled=${busy || !req.trim()} onClick=${() => newVersion(false)}>${busy ? 'Starting…' : `Make V${latest.version + 1}`}</button></div></div>`}
+              <b style=${{fontWeight:600}}>Client wants changes? Make V${latest.version + 1}</b>
+              <p className="hint" style=${{margin:0}}>V${latest.version} stays as it is. Open the plan to change a wall, a corner, the finish, or the inside of any cabinet by its code. No AI, no cost.</p>
+              <div className="inline"><button className="btn primary" onClick=${() => setModal('mark')}>Change walls or cabinets</button></div>
+              ${o.engine.ai ? html`<${React.Fragment}><p className="hint" style=${{margin:'6px 0 0'}}>Or write the changes for Claude (uses AI credits):</p>
+                <textarea rows="3" style=${{width:'100%',font:'inherit',padding:10}} value=${req} onInput=${e => setReq(e.target.value)} placeholder="e.g. Dressing unit on wall B, locker in the master, light oak instead of walnut"></textarea>
+                <div className="inline" style=${{justifyContent:'flex-end'}}><button className="btn" disabled=${busy || !req.trim()} onClick=${() => newVersion(false)}>${busy ? 'Starting…' : `Make V${latest.version + 1} with Claude`}</button></div><//>` : null}</div>`}
+            ${latest && !live && latest.status === 'failed' && html`<div className="jnext" style=${{justifyContent:'flex-start'}}><button className="btn primary" onClick=${() => setModal('mark')}>Mark the walls again</button><span className="sub">The corrected walls replace V${latest.version}.</span></div>`}
             ${ready && !o.project && html`<div className="jnext"><span>Client said yes?</span><button className="btn primary" onClick=${() => setAt('project')}>Start the project →</button></div>`}
           <//>
           <${JSec} at=${at} id="project" act=${o.project && html`<button className="btn small" onClick=${() => { close(); ui.openProject(o.project.id); }}>Open project</button>`}>
