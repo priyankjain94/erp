@@ -1148,15 +1148,26 @@ test('31. orders: floor plan → fixed order code, lead, Claude designer drives 
   const v3 = await q1(`select v.status, v.error from order_versions v join orders o on o.id = v.order_id where o.code = $1 and v.version = 3`, [made.code]);
   assert.equal(v3.status, 'failed'); assert.match(v3.error, /stopped without finishing/);
   assert.ok((await q1(`select title from tasks where title like 'Proposal V3%failed%'`)), 'a task to check the failure');
-  // won lead → project carries the order code
-  await M.db.pool.query(`update leads set stage = 'won' where id = $1`, [listed.leadId]);
+  // client says yes → start the project from the job file: lead won, scope from the proposal's walls, project carries the code
   const pmId = (await q1(`select id from users where role = 'admin' and active order by created_at limit 1`)).id;
-  const conv = await api('POST', `/api/v1/leads/${listed.leadId}/convert`, { pm: pmId, target: '2099-03-01', surveyDate: '2099-01-02', address: 'Shankar Nagar, Raipur', scope: [{ room: 'Master', type: 'WR' }] }, T.owner);
+  assert.equal((await api('POST', `/api/v1/orders/${made.code}/start-project`, { pm: pmId, target: '2099-03-01', surveyDate: '2099-01-02', address: 'x' }, T.owner)).status, 400, 'address needed');
+  const conv = await api('POST', `/api/v1/orders/${made.code}/start-project`, { pm: pmId, target: '2099-03-01', surveyDate: '2099-01-02', address: 'Shankar Nagar, Raipur' }, T.owner);
   assert.ok(conv.ok, JSON.stringify(conv));
+  assert.equal((await q1('select stage from leads where id = $1', [listed.leadId])).stage, 'won');
   const pr = conv.state.erp.projects.find((p: any) => p.id === conv.id);
-  assert.equal(pr.orderCode, made.code);
-  const afterWin = (await api("GET", `/api/v1/orders/${made.code}`, undefined, T.owner)).order;
+  assert.equal(pr.orderCode, made.code); assert.equal(pr.order.code, made.code); assert.match(pr.order.proposal, /^\/api\/v1\/files\//, 'project carries the latest proposal for the fitter');
+  const sc = await M.db.pool.query('select room_name, type, descr, size, value from project_scope where project_id = $1', [pr.id]);
+  assert.equal(sc.rows.length, 1); assert.equal(sc.rows[0].type, 'WR'); assert.match(sc.rows[0].descr, /Wall A: 21\/900G 31\/900/); assert.match(sc.rows[0].size, /4200 x 2100 \+ 600/);
+  assert.ok(Number(sc.rows[0].value) > 0, 'scope line priced from the quotation');
+  const afterWin = conv.order;
   assert.equal(afterWin.project.code, pr.code); assert.ok(afterWin.events.some((e: any) => /Won: project/.test(e.text)));
+  assert.ok(afterWin.journey && Array.isArray(afterWin.journey.items) && typeof afterWin.journey.tasks.open === 'number', 'journey has tasks');
+  assert.equal((await api('POST', `/api/v1/orders/${made.code}/start-project`, { pm: pmId, target: '2099-03-01', surveyDate: '2099-01-02', address: 'Shankar Nagar, Raipur' }, T.owner)).status, 400, 'only once');
+  // a complaint logged from the job file shows up in its journey
+  const comp = await api('POST', `/api/v1/projects/${pr.id}/service`, { category: 'installation', text: 'Shutter 2 not closing' }, T.owner);
+  assert.ok(comp.ok, JSON.stringify(comp));
+  const jt = (await api('GET', `/api/v1/orders/${made.code}`, undefined, T.owner)).order.journey.tickets;
+  assert.equal(jt.length, 1); assert.equal(jt[0].category, 'installation');
   // rates are the owner's to set
   assert.equal((await api('PUT', '/api/v1/settings/proposal-rates', { wardrobe: 1800 }, other)).status, 403);
   assert.equal((await api('PUT', '/api/v1/settings/proposal-rates', { wardrobe: 1800 }, T.owner)).rates.wardrobe, 1800);
