@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { assertProductionConfig, config, whatsappLive } from './core/config.js';
 import { one, pool, tx } from './core/db.js';
 import { startWorker, stopWorker } from './core/jobs.js';
+import { startEngine } from './proposals/engine.js';
 import { migrate } from './core/migrate.js';
 import { log } from './core/util.js';
 import { buildApp } from './app.js';
@@ -43,6 +44,8 @@ async function main() {
     server.listen(config.PORT, () => log.info(`Make My Space API on :${config.PORT} (${config.NODE_ENV})${config.DEMO_MODE ? ' — DEMO MODE' : ''}${config.WHATSAPP_ACCESS_TOKEN ? '' : ' — WhatsApp simulated'}`));
     if (config.WORKER_ENABLED)
         startWorker();
+    if (config.NODE_ENV !== 'test' && process.env.PROPOSAL_ENGINE !== 'off')
+        void startEngine();
     if (config.SCHEDULER_ENABLED)
         startScheduler([crmTick, metaLeadsTick, templatesTick]);
     // Any message template the app needs that is missing on Meta is created and sent for approval.
