@@ -1043,3 +1043,112 @@ test('30. phone app: push token registration, notifications queued for tasks and
   assert.ok((await api('POST', '/api/v1/push/unregister', { token: 'ExponentPushToken[abcdefghijklmnop]' }, T.owner)).ok);
   assert.equal(await q1(`select token from push_tokens where token = 'ExponentPushToken[abcdefghijklmnop]'`), undefined);
 });
+
+test('31. orders: floor plan → fixed order code, lead, Claude designer drives the wardrobe skill, versions, quotation, project carries the code', async () => {
+  const fs = await import('node:fs');
+  const { config } = await import('../src/core/config.js');
+  const engine = await import('../src/proposals/engine.js');
+  const orders = await import('../src/proposals/orders.js');
+  engine.useSystemPython();
+  // a scripted Claude: zoom, a rejected job, a good job, look at a page, finish
+  const calls: any[] = []; let script: ((body: any) => any)[] = [];
+  const good = { project: 'Wardrobes, Test residence, Raipur', client: 'Rohit Test', greeting: 'Dear Rohit', headline: ['Wardrobes made', 'for the way', 'you live'], message: 'Your first design.',
+    rooms: [{ name: 'Master bedroom', short: 'Master', page: 1, mm_per_px: 9.77, crop: [170, 160, 680, 650], finish: 'walnut', body: 2100, lofts: [600], masks: [],
+      runs: [{ name: 'A', wall: 4200, fill: [50, 50], side: 'T', at: [204.7, 204.7], walls: 'LR', open_end: '', cabs: [{ m: 21, w: 900, glass: true }, { m: 31, w: 900 }, { m: 59, w: 500 }, { m: 20, w: 900, glass: true }, { m: 11, w: 900 }] }] }] };
+  const bad = JSON.parse(JSON.stringify(good)); bad.rooms[0].runs[0].cabs[0].w = 1000;
+  const use = (name: string, input: any) => ({ type: 'tool_use', id: 'tu_' + crypto.randomUUID().slice(0, 8), name, input });
+  const reply = (...content: any[]) => ({ id: 'msg', type: 'message', role: 'assistant', content, stop_reason: 'tool_use', usage: { input_tokens: 1000, output_tokens: 200, cache_read_input_tokens: 5000, cache_creation_input_tokens: 800 } });
+  const claude = http.createServer((req, res) => {
+    let raw = ''; req.on('data', c => raw += c); req.on('end', () => {
+      const body = JSON.parse(raw); calls.push({ body, key: req.headers['x-api-key'] });
+      res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(script[calls.length - 1](body)));
+    });
+  });
+  await new Promise<void>(r => claude.listen(0, r));
+  after(() => { claude.close(); });
+  Object.assign(config, { ANTHROPIC_API_KEY: 'sk-test', ANTHROPIC_BASE_URL: `http://127.0.0.1:${(claude.address() as AddressInfo).port}`, PROPOSAL_WORK_DIR: '/tmp/mms-test-work' });
+  process.env.PROPOSAL_NEST_SECONDS = '1';
+  script = [
+    () => reply({ type: 'text', text: 'Looking at the master bedroom.' }, use('view_plan', { page: 1, box: [150, 150, 700, 660] }), use('plan_lines', { page: 1, box: [150, 150, 700, 660] })),
+    () => reply(use('run_proposal', { job: bad })),
+    () => reply(use('run_proposal', { job: good })),
+    () => reply(use('view_output', { page: 2 })),
+    () => reply(use('finish', { summary: 'Master wardrobe on the top wall, 4200 mm, 2100 + 600 loft.', walls: [{ room: 'Master bedroom', wall: 'A', length: 4200, cabinets: 'HW 21 900 glass, HW 31 900, HW 59 500, HW 20 900 glass, HW 11 900', fillers: '50 + 50' }], questions: ['Confirm the 9 ft ceiling on site.'] }))
+  ];
+  // upload the plan and fill the form (a designer: no CRM permission, still makes the order and the lead)
+  const pdf = fs.readFileSync(new URL('./fixtures/floor-plan.pdf', import.meta.url));
+  const slot = await api('POST', '/api/v1/uploads', { contentType: 'application/pdf', size: pdf.length }, T.owner);
+  assert.equal((await fetch(base + slot.uploadUrl, { method: 'PUT', body: pdf })).status, 200);
+  assert.equal((await api('POST', '/api/v1/orders', { client: 'R', planRef: slot.ref }, T.owner)).status, 400, 'client name needed');
+  const made = await api('POST', '/api/v1/orders', { client: 'Rohit Test', phone: '98111 77001', city: 'Raipur', ceiling: '9 ft', rooms: 'Master bedroom', planRef: slot.ref, planName: 'plan.pdf' }, T.owner);
+  assert.ok(made.ok, JSON.stringify(made)); assert.match(made.code, /^MMS-\d{4}-0001$/);
+  assert.equal((await api('POST', '/api/v1/orders', { client: 'Rohit Test', planRef: slot.ref }, T.owner)).status, 409, 'same plan twice is one order');
+  const listed = made.state.erp.orders.find((o: any) => o.code === made.code);
+  assert.equal(listed.latest.status, 'queued'); assert.ok(listed.leadId, 'a lead was made for the phone number');
+  assert.equal((await q1('select order_code from leads where id = $1', [listed.leadId])).order_code, made.code);
+  // the designer runs
+  assert.equal(await orders.runNextVersion(), true);
+  const v1 = await q1(`select v.* from order_versions v join orders o on o.id = v.order_id where o.code = $1 and v.version = 1`, [made.code]);
+  assert.equal(v1.status, 'ready', v1.error);
+  assert.equal(calls.length, 5); assert.equal(calls[0].key, 'sk-test');
+  const first = calls[0].body;
+  assert.match(first.system[0].text, /House rules/); assert.ok(first.system[0].cache_control, 'system prompt cached');
+  assert.ok(first.messages[0].content.some((b: any) => b.type === 'image'), 'plan overview image sent');
+  assert.ok(first.messages[0].content.some((b: any) => b.type === 'text' && /MASTER BEDROOM/.test(b.text)), 'plan texts sent');
+  assert.ok(first.messages[0].content.some((b: any) => b.type === 'text' && /Ceiling height: 9 ft/.test(b.text)), 'form sent');
+  const second = calls[1].body.messages; const tr = second[second.length - 1].content;
+  assert.equal(tr.length, 2); assert.ok(tr[0].content.some((b: any) => b.type === 'image'), 'zoomed view comes back as an image');
+  assert.match(tr[1].content[0].text, /segments/);
+  assert.equal(calls[1].body.messages.flatMap((m: any) => m.content).filter((b: any) => b.cache_control).length, 1, 'one moving cache point');
+  assert.match(calls[2].body.messages.at(-1).content[0].content[0].text, /REJECTED[\s\S]*wider than 900/);
+  assert.match(calls[3].body.messages.at(-1).content[0].content[0].text, /ACCEPTED/);
+  assert.ok(calls[4].body.messages.at(-1).content[0].content.some((b: any) => b.type === 'image'), 'drawn page shown');
+  assert.ok(v1.pdf_ref && v1.dxf_ref, 'proposal PDF + DXF stored'); assert.ok(v1.xlsx_ref, 'materials sheet stored'); assert.ok(Number(v1.panel_cost) > 0);
+  assert.equal(v1.job.rooms[0].pdf, undefined, 'stored job keeps page numbers, not server paths');
+  assert.ok(Number(v1.cost_usd) > 0); assert.equal(v1.turns, 5);
+  // quotation on the lead: wardrobe 4200 x 2100, loft 4200 x 600, glass 1800 x 2100
+  const qt = await q1('select * from quotes where id = $1', [v1.quote_id]);
+  assert.equal(qt.lines.length, 3); assert.equal(qt.lines[0].qty, 94.94); assert.equal(qt.lines[0].rate, 1650);
+  assert.equal(Math.round(Number(qt.total)), Math.round(v1.quote.total));
+  assert.equal((await q1('select stage from leads where id = $1', [listed.leadId])).stage, 'proposal');
+  // the hub
+  const d = (await api('GET', `/api/v1/orders/${made.code}`, undefined, T.owner)).order;
+  assert.equal(d.versions[0].status, 'ready'); assert.match(d.versions[0].files.pdf, /^\/api\/v1\/files\/.*name=/); assert.deepEqual(d.versions[0].questions, ['Confirm the 9 ft ceiling on site.']);
+  const file = await fetch(base + d.versions[0].files.pdf); assert.equal(file.status, 200); assert.match(file.headers.get('content-disposition') || '', /attachment/);
+  assert.equal((await file.arrayBuffer()).byteLength > 10000, true);
+  assert.ok(d.events.some((e: any) => /V1 ready/.test(e.text)));
+  // someone else's order is private to a non-admin
+  await M.db.pool.query(`insert into users(id, name, role, phone) values ('u-order-sales', 'Order Sales', 'sales', '+919811177099')`);
+  const other = await login('9811177099');
+  assert.equal((await api('GET', `/api/v1/orders/${made.code}`, undefined, other)).status, 403);
+  // V2: a change request; the designer gets the previous job
+  script.push(b => { assert.ok(b.messages[0].content.some((x: any) => x.type === 'text' && /Requested change: Make the locker cabinet glass/.test(x.text) && /"m":31/.test(x.text))); const j = JSON.parse(JSON.stringify(good)); j.rooms[0].finish = 'greige'; return reply(use('run_proposal', { job: j })); },
+    () => reply(use('finish', { summary: 'Finish changed to greige.', walls: [], questions: [] })));
+  assert.equal((await api('POST', `/api/v1/orders/${made.code}/versions`, { request: '' }, T.owner)).status, 400);
+  const v2 = await api('POST', `/api/v1/orders/${made.code}/versions`, { request: 'Make the locker cabinet glass and use greige' }, T.owner);
+  assert.equal(v2.version, 2);
+  assert.equal(await orders.runNextVersion(), true);
+  const both = (await api('GET', `/api/v1/orders/${made.code}`, undefined, T.owner)).order.versions;
+  assert.deepEqual(both.map((v: any) => [v.version, v.status]), [[2, 'ready'], [1, 'ready']], 'V1 kept, V2 added');
+  assert.notEqual(both[0].files.pdf.split('?')[0], both[1].files.pdf.split('?')[0]);
+  // a failed design can be started again
+  script.push(() => ({ ...reply({ type: 'text', text: 'hmm' }), stop_reason: 'end_turn' }), () => ({ ...reply({ type: 'text', text: '?' }), stop_reason: 'end_turn' }), () => ({ ...reply({ type: 'text', text: '?' }), stop_reason: 'end_turn' }), () => ({ ...reply({ type: 'text', text: '?' }), stop_reason: 'end_turn' }), () => ({ ...reply({ type: 'text', text: '?' }), stop_reason: 'end_turn' }));
+  await api('POST', `/api/v1/orders/${made.code}/versions`, { request: 'Try again with a mirror' }, T.owner);
+  await orders.runNextVersion();
+  const v3 = await q1(`select v.status, v.error from order_versions v join orders o on o.id = v.order_id where o.code = $1 and v.version = 3`, [made.code]);
+  assert.equal(v3.status, 'failed'); assert.match(v3.error, /stopped without finishing/);
+  assert.ok((await q1(`select title from tasks where title like 'Proposal V3%failed%'`)), 'a task to check the failure');
+  // won lead → project carries the order code
+  await M.db.pool.query(`update leads set stage = 'won' where id = $1`, [listed.leadId]);
+  const pmId = (await q1(`select id from users where role = 'admin' and active order by created_at limit 1`)).id;
+  const conv = await api('POST', `/api/v1/leads/${listed.leadId}/convert`, { pm: pmId, target: '2099-03-01', surveyDate: '2099-01-02', address: 'Shankar Nagar, Raipur', scope: [{ room: 'Master', type: 'WR' }] }, T.owner);
+  assert.ok(conv.ok, JSON.stringify(conv));
+  const pr = conv.state.erp.projects.find((p: any) => p.id === conv.id);
+  assert.equal(pr.orderCode, made.code);
+  const afterWin = (await api("GET", `/api/v1/orders/${made.code}`, undefined, T.owner)).order;
+  assert.equal(afterWin.project.code, pr.code); assert.ok(afterWin.events.some((e: any) => /Won: project/.test(e.text)));
+  // rates are the owner's to set
+  assert.equal((await api('PUT', '/api/v1/settings/proposal-rates', { wardrobe: 1800 }, other)).status, 403);
+  assert.equal((await api('PUT', '/api/v1/settings/proposal-rates', { wardrobe: 1800 }, T.owner)).rates.wardrobe, 1800);
+  claude.close();
+});

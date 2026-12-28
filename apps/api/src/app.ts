@@ -18,6 +18,7 @@ import { taskRoutes } from './modules/tasks.js';
 import { scopeRoutes } from './modules/scope.js';
 import { workflowRoutes } from './modules/workflow.js';
 import { engine } from './proposals/engine.js';
+import { orderRoutes } from './proposals/orders.js';
 
 export function buildApp() {
   const r = new Router();
@@ -25,7 +26,7 @@ export function buildApp() {
     // dbMs = one round trip to the database; it should be under 10 ms when the app and database are in the same region
     const t = [] as number[];
     for (let i = 0; i < 3; i++) { const s = performance.now(); await db.query('select 1'); t.push(Math.round(performance.now() - s)); }
-    return { ok: true, time: new Date().toISOString(), version: '1.18.2', dbMs: Math.min(...t), dbMsFirst: t[0], engine };
+    return { ok: true, time: new Date().toISOString(), version: '1.19.0', dbMs: Math.min(...t), dbMsFirst: t[0], engine };
   });
 
   // Meta webhooks: GET handshake + signed POSTs. Always answer 200 quickly; processing happens in jobs.
@@ -52,7 +53,7 @@ export function buildApp() {
     return { ok: true, queued: n };
   });
 
-  authRoutes(r); adminRoutes(r); crmRoutes(r); opsRoutes(r); taskRoutes(r); scopeRoutes(r); workflowRoutes(r); customerRoutes(r); businessRoutes(r); supportRoutes(r); storageRoutes(r); pushRoutes(r);
+  authRoutes(r); adminRoutes(r); crmRoutes(r); opsRoutes(r); taskRoutes(r); scopeRoutes(r); workflowRoutes(r); customerRoutes(r); businessRoutes(r); supportRoutes(r); storageRoutes(r); pushRoutes(r); orderRoutes(r);
   installInbound();
   return createServer(r);
 }

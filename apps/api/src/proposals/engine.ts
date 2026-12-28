@@ -7,7 +7,8 @@ import { log } from '../core/util.js';
 /* The wardrobe proposal drawings are made by the skill's Python scripts.
    On start the server finds python3, installs the few libraries the scripts need into a local folder (once), and reports what it found on /api/health. */
 export const PY_LIBS = ['reportlab', 'ezdxf', 'pymupdf', 'openpyxl', 'pillow'];
-export const PY_DIR = path.resolve(process.env.PROPOSAL_PY_DIR || path.join(os.homedir(), '.mms-py'));
+const PY_BASE = path.resolve(process.env.PROPOSAL_PY_DIR || path.join(os.homedir(), '.mms-py'));
+let PY_DIR = '';   // libraries for the Python found, one folder per Python version (wheels are version-specific)
 
 export const PY_HOME = path.resolve(process.env.PROPOSAL_PY_HOME || path.join(os.homedir(), '.mms-python'));
 export type EngineStatus = { state: 'checking' | 'installing' | 'ready' | 'missing'; python?: string; pdftocairo?: boolean; gpp?: boolean; glibc?: string; arch?: string; note?: string };
@@ -23,7 +24,7 @@ export function run(cmd: string, args: string[], opts: { cwd?: string; timeoutMs
   });
 }
 const has = async (bin: string) => (await run('sh', ['-c', `command -v ${bin}`], { timeoutMs: 5000 })).code === 0;
-export const pythonEnv = () => ({ PYTHONPATH: PY_DIR, PYTHONNOUSERSITE: '1' });
+export const pythonEnv = (): Record<string, string> => PY_DIR ? { PYTHONPATH: PY_DIR, PYTHONNOUSERSITE: '1' } : {};
 export const python = () => pyBin;
 
 export async function startEngine() {
@@ -35,7 +36,7 @@ export async function startEngine() {
         if (!b) continue;
         const v = await run(b, ['-c', 'import sys;print("%d.%d.%d"%sys.version_info[:3])'], { timeoutMs: 8000 });
         const [ma, mi] = v.out.trim().split('.').map(Number);
-        if (v.code === 0 && (ma > 3 || (ma === 3 && mi >= 9))) { pyBin = b; engine.python = v.out.trim(); return true; }
+        if (v.code === 0 && (ma > 3 || (ma === 3 && mi >= 9))) { pyBin = b; engine.python = v.out.trim(); PY_DIR = path.join(PY_BASE, `py${ma}.${mi}`); return true; }
       }
       return false;
     };
@@ -74,3 +75,17 @@ export async function startEngine() {
   } catch (e: any) { engine.state = 'missing'; engine.note = String(e?.message || e).slice(0, 300); }
   log.info('proposal engine', JSON.stringify(engine));
 }
+
+/** Folder of the vendored wardrobe-proposal skill (scripts, assets, our helper tool). */
+export const SKILL_DIR = [path.resolve(process.cwd(), 'skills/wardrobe-proposal'), path.resolve(process.cwd(), 'apps/api/skills/wardrobe-proposal'),
+  path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../../skills/wardrobe-proposal'), path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../skills/wardrobe-proposal')]
+  .find(d => fs.existsSync(path.join(d, 'SKILL.md'))) || path.resolve('skills/wardrobe-proposal');
+
+/** Run one of the skill's Python scripts. tmp = a private scratch folder so two designs never share files. */
+export function py(script: string, args: string[], opts: { cwd: string; tmp: string; timeoutMs?: number; env?: NodeJS.ProcessEnv }) {
+  fs.mkdirSync(opts.tmp, { recursive: true });
+  return run(pyBin || 'python3', [path.join(SKILL_DIR, script), ...args], { cwd: opts.cwd, timeoutMs: opts.timeoutMs || 180000,
+    env: { ...pythonEnv(), WD_TMP: opts.tmp, MPLBACKEND: 'Agg', ...opts.env } });
+}
+/** Tests and local runs: use the system python when nothing else was set up. */
+export function useSystemPython(bin = 'python3') { pyBin = bin; PY_DIR = ''; engine.state = 'ready'; }

@@ -14,11 +14,22 @@ import { authenticate } from '../modules/auth.js';
 const ALLOWED = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf', 'video/mp4'];
 const sign = (s: string) => crypto.createHmac('sha256', config.JWT_SECRET).update(s).digest('base64url').slice(0, 32);
 
-export function signedFileUrl(ref: string | null | undefined, ttlSec = 3600 * 24) {
+export function signedFileUrl(ref: string | null | undefined, ttlSec = 3600 * 24, name?: string) {
   if (!ref || !ref.startsWith('upload:')) return ref || null;
   const id = ref.slice(7), exp = Math.floor(Date.now() / 1000) + ttlSec;
-  return `/api/v1/files/${id}?exp=${exp}&sig=${sign(id + ':' + exp)}`;
+  return `/api/v1/files/${id}?exp=${exp}&sig=${sign(id + ':' + exp)}${name ? '&name=' + encodeURIComponent(name) : ''}`;
 }
+
+/** Store bytes the server made itself (proposal PDFs, DXF, spreadsheets). Returns the `upload:` ref. */
+export async function saveFile(data: Buffer, contentType: string, ext: string, owner: { type: 'user' | 'system'; id: string }) {
+  const id = randomId(12) + ext, key = `uploads/${new Date().toISOString().slice(0, 7)}/${id}`;
+  await db.query('insert into uploads(id, owner_type, owner_id, content_type, size, path) values ($1,$2,$3,$4,$5,$6)', [id, owner.type === 'system' ? 'user' : owner.type, owner.id, contentType, data.length, key]);
+  if (config.STORAGE_DRIVER === 'db') await db.query(`insert into upload_blobs(id, data) values ($1, decode($2, 'hex'))`, [id, data.toString('hex')]);
+  else if (config.STORAGE_DRIVER === 's3') { const res = await fetch(s3Presign('PUT', key), { method: 'PUT', body: data as any }); if (!res.ok) throw new Error('Could not store the file (' + res.status + ')'); }
+  else { const file = path.resolve(config.STORAGE_LOCAL_DIR, key); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, data); }
+  return 'upload:' + id;
+}
+const dispo = (name: string | null) => name ? { 'Content-Disposition': `attachment; filename="${name.replace(/[^\w .()-]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(name)}` } : {};
 
 /* ---------- AWS Signature V4 presign (S3-compatible) ---------- */
 function hmac(key: Buffer | string, s: string) { return crypto.createHmac('sha256', key).update(s).digest(); }
@@ -90,12 +101,12 @@ export function storageRoutes(r: Router) {
     if (config.STORAGE_DRIVER === 'db') {
       const blob = await one(db, `select encode(data, 'base64') b64 from upload_blobs where id = $1`, [id]); if (!blob) throw notFound();
       const data = Buffer.from(String(blob.b64).replace(/\s/g, ''), 'base64');
-      ctx.res.writeHead(200, { 'Content-Type': u.content_type, 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff', 'Content-Length': String(data.length) });
+      ctx.res.writeHead(200, { 'Content-Type': u.content_type, 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff', 'Content-Length': String(data.length), ...dispo(ctx.query.get('name')) });
       ctx.res.end(data); return;
     }
     const file = path.resolve(config.STORAGE_LOCAL_DIR, u.path);
     if (!fs.existsSync(file)) throw notFound();
-    ctx.res.writeHead(200, { 'Content-Type': u.content_type, 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
+    ctx.res.writeHead(200, { 'Content-Type': u.content_type, 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff', ...dispo(ctx.query.get('name')) });
     fs.createReadStream(file).pipe(ctx.res);
   });
 }
