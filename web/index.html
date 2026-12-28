@@ -606,6 +606,45 @@ td .inline{flex-wrap:nowrap;white-space:nowrap}
   .side-note{display:none}
   .pcol{flex-basis:84vw}
 }
+
+/* ---------- v1.22: job file journey ---------- */
+.jsteps{list-style:none;margin:2px -4px 0;padding:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;overflow-x:auto;scrollbar-width:none}
+.jstep{width:100%;min-width:96px;display:grid;grid-template-columns:20px minmax(0,1fr);gap:7px;align-items:start;text-align:left;background:var(--surface);border:1px solid var(--line);padding:8px 8px 9px;color:var(--ink);position:relative}
+.jstep:hover{border-color:var(--ink)}
+.jstep.on{border-color:var(--ink);box-shadow:inset 0 -3px 0 var(--red)}
+.jn{width:20px;height:20px;display:grid;place-items:center;font-size:11.5px;font-weight:600;border:1.5px solid var(--line-2);color:var(--muted)}
+.jstep.done .jn{background:var(--ink);border-color:var(--ink);color:#fff}
+.jstep.cur .jn{border-color:var(--red);color:var(--red)}
+.jstep.warn .jn{background:var(--red);border-color:var(--red);color:#fff}
+.jt{display:grid;min-width:0}.jt b{font-size:12.5px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jt small{font-size:11.5px;color:var(--muted);line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.jt small .dot-live{margin-right:4px}
+.jsec{background:var(--surface);border:1px solid var(--line);border-top:2px solid var(--ink);padding:18px 20px}
+.jsec-h{display:flex;align-items:center;gap:10px;margin-bottom:12px}.jsec-h h3{margin:0;margin-right:auto;font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
+.jlist{display:grid;border:1px solid var(--line)}
+.jrow{display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--surface);border:0;border-bottom:1px solid var(--line);text-align:left;width:100%;color:var(--ink);font-size:13.5px}
+.jrow:last-child{border-bottom:0}.jrow:hover{background:var(--warm)}.jrow .grow{flex:1;min-width:0}.jrow .sub{white-space:nowrap}
+.jbar{width:64px;height:6px;background:var(--surface-2);flex:none;display:block}.jbar i{display:block;height:100%;background:var(--ink)}
+.jnext{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.jh4{font-size:13px;font-weight:600;margin:16px 0 8px;display:flex;gap:8px;align-items:center}
+.jmore{background:var(--surface);border:1px solid var(--line);padding:12px 16px}.jmore summary{cursor:pointer;font-weight:600;font-size:13px}
+@media (max-width:860px){.jsteps{grid-template-columns:repeat(8,116px)}.jrow{flex-wrap:wrap;gap:4px 10px}.jrow>.mono{order:1}.jrow>.pill{order:2;margin-left:auto}.jrow>.due{order:2;margin-left:auto}.jrow>.grow{order:3;flex-basis:100%}.jrow>.sub{order:4;white-space:normal}.jrow>.jbar{order:5;margin-left:auto}.drawer h2.mono{font-size:22px;white-space:nowrap}}
+/* ---------- v1.22: friendlier type on actions ---------- */
+.btn{text-transform:none;letter-spacing:.005em;font-size:13.5px;padding:9px 16px}
+.btn.small{font-size:12.5px;letter-spacing:.005em;padding:6px 12px}
+.rail-label{margin-top:4px}
+.nav button{padding:9px 12px}
+.gsearch{display:flex;align-items:center;gap:8px;width:100%;background:var(--warm);border:1px solid var(--line);padding:8px 10px;color:var(--muted);font-size:13px;text-align:left}
+.gsearch:hover{border-color:var(--ink);color:var(--ink)}.gsearch kbd{margin-left:auto;font:600 10.5px var(--f-body);border:1px solid var(--line-2);padding:1px 5px;color:var(--muted)}
+.cmdk{position:fixed;inset:0;z-index:60;display:grid;align-items:start;justify-items:center;padding-top:10vh}
+.cmdk .scrim{position:absolute;inset:0;background:rgba(26,26,26,.32)}
+.cmdk .box2{position:relative;width:min(640px,calc(100% - 24px));background:var(--surface);border-top:4px solid var(--red);max-height:70vh;display:flex;flex-direction:column}
+.cmdk input{border:0;border-bottom:1px solid var(--line);padding:16px 18px;font-size:16px;outline:none;width:100%}
+.cmdk .res{overflow:auto}.cmdk .res button{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 18px;color:var(--ink)}
+.cmdk .res button[aria-selected="true"],.cmdk .res button:hover{background:var(--warm)}
+.cmdk .res .k{font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);min-width:64px}
+.mob-only{display:none!important}@media (max-width:860px){.mob-only{display:inline-grid!important}}
+.prod-steps{display:flex;gap:4px;flex-wrap:wrap}.prod-steps label{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line-2);padding:4px 8px;font-size:12px;cursor:pointer;background:var(--surface)}
+.prod-steps label.on{background:var(--ink);color:#fff;border-color:var(--ink)}.prod-steps input{display:none}
 </style>
 
 <div id="root"></div>
@@ -698,7 +737,7 @@ const ICONS = {
   bolt:'M13 3 5 14h6l-1 7 8-11h-6z', plus:'M12 5v14M5 12h14', mic:'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3', camera:'M4 7h4l2-3h4l2 3h4v13H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', search:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4', x:'M6 6l12 12M18 6 6 18',
   phone:'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z', cal:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   list:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', send:'M4 12 20 4l-6 16-3-7z', check:'M5 12l5 5 9-10', clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
-  lock:'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3', doc:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7'};
+  lock:'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3', doc:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7', box:'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10', star:'M12 3l2.7 6 6.3.6-4.8 4.3 1.4 6.4L12 17l-5.6 3.3 1.4-6.4L3 9.6 9.3 9z'};
 const Icon = ({n, s=18}) => html`<svg width=${s} height=${s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" strokeLinejoin="miter" aria-hidden="true"><path d=${ICONS[n]}/></svg>`;
 const Mark = ({cls}) => html`<img src="/logo.svg" className=${cls || ''} alt="Make My Space" width="80" height="82"/>`;
 
@@ -896,7 +935,7 @@ function TeamForm({erp, ops, toast, team, close}){
     if (r) close();
   };
   return html`<div className="modal" role="dialog" aria-modal="true" aria-label="Installation team"><div className="scrim" onClick=${close}></div>
-    <div className="sheet"><header><h2>${team ? 'Edit installation team' : 'Add installation team'}</h2><p>The team lead logs in to the Installer app with this WhatsApp number. Helpers are listed for the record and site entry.</p></header>
+    <div className="sheet"><header><h2>${team ? 'Edit installation team' : 'Add fitting team'}</h2><p>The team lead logs in to the Installer app with this WhatsApp number. Helpers are listed for the record and site entry.</p></header>
       <div className="form">
         <label>Team lead name<input autoFocus value=${f.name} onInput=${e => setF({...f, name:e.target.value})} placeholder="e.g. Imran"/></label>
         <label>Lead's WhatsApp<input inputMode="tel" value=${f.phone} onInput=${e => setF({...f, phone:e.target.value})} placeholder="10-digit mobile"/>${clash && html`<span className="err">Already used by ${clash.name}.</span>`}</label>
@@ -1215,7 +1254,7 @@ const DEFAULT_ROLES = {
   production:P(['projects','edit']),
   installer:P(['install']),
   guest:P([])};
-const VIEW_PERM = {dashboard:'crm', pipeline:'crm', inbox:'crm', partners:'crm', automations:'crm', ops:'ops', projects:'projects', tasks:null, support:'support', survey:'survey', install:'install', team:'team', installers:'assign', users:'admin', customer:'tasksAll'};
+const VIEW_PERM = {production:'projects', dashboard:'crm', pipeline:'crm', inbox:'crm', partners:'crm', automations:'crm', ops:'ops', projects:'projects', tasks:null, support:'support', survey:'survey', install:'install', team:'team', installers:'assign', users:'admin', customer:'tasksAll'};
 const can = (erp, perm) => !perm || !!(erp.roles && erp.roles[userById[erp.me]?.role]?.[perm]);
 const canView = (erp, view) => view === 'orders' ? canOrder(erp) : can(erp, VIEW_PERM[view]);
 
@@ -1252,11 +1291,11 @@ function InstallerMgmt({erp, ui, ops, toast}){
   const drop = (e, uid, d) => { e.preventDefault(); setOver(null); const id = e.dataTransfer.getData('text/plain'); if (id) ops.assign([id], uid, d); };
   const cellKey = (u, d) => u + '|' + d;
   return html`<section className="view"><div className="stack">
-    <div className="inline"><span style=${{color:'var(--muted)'}}>${INSTALLERS.length} installation teams. Each team lead logs in to the Installer app with their WhatsApp number.</span><button className="btn primary small" style=${{marginLeft:'auto'}} onClick=${() => setTeamForm('new')}><${Icon} n="plus" s=${14}/>Add installation team</button></div>
+    <div className="inline"><span style=${{color:'var(--muted)'}}>${INSTALLERS.length} fitting teams. Each team lead logs in to the Fitter app with their WhatsApp number. Assign jobs here, from a project, or from an order's job file.</span><button className="btn primary small" style=${{marginLeft:'auto'}} onClick=${() => setTeamForm('new')}><${Icon} n="plus" s=${14}/>Add fitting team</button></div>
     <div className="kpis">${INSTALLERS.map(u => { const l = load(u); return html`<div className="kpi" key=${u.id}><span className="l" style=${{display:'flex',alignItems:'center'}}>Team ${u.name}<button className="btn small ghost" style=${{marginLeft:'auto',padding:'2px 8px',fontFamily:'var(--f-body)',letterSpacing:0,textTransform:'none'}} onClick=${() => setTeamForm(u)}>Edit</button></span><span className="v">${l.n}</span><span className="s">open jobs · ${Math.round(l.h)} h of work left${l.late ? ` · ${l.late} late` : ''}${l.active ? ' · working now' : ''}</span><span className="s">${u.name}${u.members && u.members.length ? ' + ' + u.members.join(', ') : ''} · ${u.phone || ''}</span><span className="s">Installs: ${u.skills ? (u.skills.length === ITEM_TYPES.length ? 'everything' : u.skills.map(k => typeById[k].name).join(', ')) : 'everything'}</span></div>`; })}</div>
     ${teamForm && html`<${TeamForm} erp=${erp} ops=${ops} toast=${toast} team=${teamForm === 'new' ? null : teamForm} close=${() => setTeamForm(null)}/>`}
     <div className="split split-im">
-      <div className="panel"><h3>${scope === 'unassigned' ? 'Needs an installer' : 'All open items'} · ${queue.length}</h3><p className="hint">Items from PI onwards. Tick and assign, or drag a row onto an installer's day.</p>
+      <div className="panel"><h3>${scope === 'unassigned' ? 'Needs a fitter' : 'All open items'} · ${queue.length}</h3><p className="hint">Items from PI onwards. Tick and assign, or drag a row onto a fitter's day.</p>
         <div className="chips" style=${{marginBottom:10}}><button className="chip" aria-pressed=${scope === 'unassigned'} onClick=${() => setScope('unassigned')}>Unassigned</button><button className="chip" aria-pressed=${scope === 'all'} onClick=${() => setScope('all')}>All open (reassign)</button></div>
         <div className="inline" style=${{marginBottom:10}}><select className="sel" value=${pf} onChange=${e => { setPf(e.target.value); setSel([]); }} aria-label="Project"><option value="all">All projects</option>${erp.projects.map(p => html`<option key=${p.id} value=${p.id}>${p.code} · ${p.customer}</option>`)}</select><button className="btn small ghost" disabled=${!queue.length} onClick=${() => setSel(sel.length === queue.length ? [] : queue.map(i => i.id))}>${sel.length === queue.length && queue.length ? 'Clear' : 'Select all ' + queue.length}</button></div>
         <div className="box" style=${{marginBottom:10}}><div className="inline"><select className="sel" value=${inst} onChange=${e => setInst(e.target.value)} aria-label="Installer">${INSTALLERS.map(u => html`<option key=${u.id} value=${u.id}>${u.name}</option>`)}</select><input type="date" className="inp" value=${date} onInput=${e => setDate(e.target.value)} aria-label="Target date"/><button className="btn primary small" disabled=${!sel.length || !inst} onClick=${() => { ops.assign(sel, inst, date); setSel([]); }}>Assign ${sel.length || ''}</button></div></div>
@@ -1267,7 +1306,7 @@ function InstallerMgmt({erp, ui, ops, toast}){
           ${!queue.length && html`<p className="hint">Every open item has an installer.</p>`}</div>
       </div>
       <div className="panel" style=${{overflowX:'auto'}}><h3>Installation schedule · next 10 days</h3><p className="hint">Each chip is one item on its target date. Drop an item on a cell to assign it for that day; click a chip to open it.</p>
-        <table style=${{minWidth:720}}><thead><tr><th>Installer</th><th>Late</th>${days.map(d => html`<th key=${d} style=${{padding:'8px 6px'}}>${daysFrom(d) === 0 ? 'Today' : fmtDate(d)}</th>`)}</tr></thead>
+        <table style=${{minWidth:720}}><thead><tr><th>Fitter</th><th>Late</th>${days.map(d => html`<th key=${d} style=${{padding:'8px 6px'}}>${daysFrom(d) === 0 ? 'Today' : fmtDate(d)}</th>`)}</tr></thead>
           <tbody>${INSTALLERS.map(u => { const mine = open.filter(i => i.installer === u.id); const chip = i => html`<button key=${i.id} className="pill" style=${{border:0,marginBottom:3,cursor:'pointer',background:running(i) ? 'var(--good-soft)' : i.stage === 'install' ? 'var(--accent-soft)' : 'var(--surface-2)'}} title=${typeById[i.type].name + ' · ' + proj(i.projectId).customer + ' · ' + pstById[i.stage].short} onClick=${() => ui.openItem(i.id)} draggable="true" onDragStart=${e => e.dataTransfer.setData('text/plain', i.id)}><span className="mono">${i.code}</span></button>`;
             return html`<tr key=${u.id}><td><b>${u.name}</b><div className="sub">${Math.round(load(u).h)} h left</div></td>
               <td style=${{padding:6,verticalAlign:'top'}}>${mine.filter(i => daysFrom(i.target) < 0).map(chip)}</td>
@@ -1527,7 +1566,7 @@ function makeOps(erp, setErp, toast, leads, crm, app){
       }
       if (!same(before.feedback, after.feedback) && after.feedback) run('POST', `/projects/${id}/feedback`, {rating:after.feedback.rating, comment:after.feedback.comment || ''});
     },
-    assign: (itemIds, installer, target) => run('POST', '/assignments', {itemIds, installer, target:target || null}, res => `${itemIds.length} item${itemIds.length > 1 ? 's' : ''} assigned to ${uname(installer)}. WhatsApp sent.${res.warning ? ' ' + res.warning : ''}`),
+    assign: (itemIds, installer, target) => run('POST', '/assignments', {itemIds, installer, target:target || null}, res => `${itemIds.length} item${itemIds.length > 1 ? 's' : ''} assigned to fitter ${uname(installer)}. WhatsApp sent with the job details.${res.warning ? ' ' + res.warning : ''}`),
     addTask: f => run('POST', '/tasks', {title:f.title, projectId:f.projectId || null, itemId:f.itemId || null, assignee:f.assignee, deadline:f.deadline, priority:f.priority || 'normal', proof:f.proof || '', repeat:f.repeat || '', verify:!!f.verify, template:f.template || null}, `Task assigned to ${uname(f.assignee)}. WhatsApp sent with Open / Start buttons.`),
     saveStageTargets: targets => run('PUT', '/settings/stage-targets', targets, 'Stage targets saved.'),
     saveTaskTemplates: templates => run('PUT', '/settings/task-templates', {templates}, 'Task templates saved.'),
@@ -2332,12 +2371,14 @@ function ProjectDrawer({p, erp, ui, ops, leads, close, tab, setTab, item, closeI
   const lead = p.leadId && leads.find(l => l.id === p.leadId);
   const rooms = [...new Set(its.map(i => i.room))];
   const allDone = its.length > 0 && its.every(i => i.stage === 'closed');
+  const [fitter, setFitter] = useState(false);
   return html`<div>
     <div className="scrim" onClick=${close}></div>
+    ${fitter && html`<${AssignFitter} erp=${erp} ops=${ops} items=${its} close=${() => setFitter(false)}/>`}
     <div className="ws" role="dialog" aria-modal="true" aria-label=${p.customer}>
       <div className="d-head">
         <div className="d-title"><div style=${{minWidth:0}}><span className="mono" style=${{fontSize:12,color:'var(--muted)'}}>${p.code}${p.orderCode ? html` · <a href=${'#orders/' + p.orderCode} style=${{color:'var(--red)'}}>order ${p.orderCode}</a>` : ''}${lead ? ' · from CRM lead' : ''}</span><h2>${p.customer}</h2><div className="phone">${p.phone} · ${p.address}</div></div>
-          <div className="d-actions">${lead && html`<button className="btn small" onClick=${() => ui.openLead(lead.id)}>Open lead</button>`}<button className="icon-btn" onClick=${close} aria-label="Close"><${Icon} n="x"/></button></div></div>
+          <div className="d-actions">${p.orderCode && html`<button className="btn small" onClick=${() => ui.openOrder(p.orderCode)}>Job file</button>`}${can(erp, 'assign') && its.some(i => !i.installDone) && html`<button className="btn small primary" onClick=${() => setFitter(true)}>Assign fitter</button>`}${lead && html`<button className="btn small" onClick=${() => ui.openLead(lead.id)}>Open lead</button>`}<button className="icon-btn" onClick=${close} aria-label="Close"><${Icon} n="x"/></button></div></div>
         <div className="inline" style=${{fontSize:13}}><span>PM <b>${uname(p.pm)}</b></span>${p.value ? html`<span>·</span><span className="num">${inr(p.value)}</span>` : null}<span>·</span><span>Target <b>${fmtDate(p.target)}</b></span><span>·</span><span>${its.length ? `${done} of ${its.length} items installed` : 'Survey pending'}</span></div>
         <div className="ws-steps">${projSteps(p, its, projStage(p, its)).map(s => html`<button key=${s.id} className=${'pg-step ' + s.cls + (tab === 'stage:' + s.id || (tab === s.id) ? ' on' : '')} onClick=${() => { closeItem && closeItem(); setTab(s.id === 'scope' ? 'scope' : s.id === 'survey' ? 'survey' : 'stage:' + s.id); }}><span className="n">${s.name}</span><span className="b">${s.big}</span><span className="s">${s.sub}</span></button>`)}</div>
         <${NextStepCard} p=${p} its=${its} erp=${erp} setTab=${t => { closeItem && closeItem(); setTab(t); }}/>
@@ -3295,6 +3336,9 @@ function InstallApp({erp, ops}){
       <div className="mcard"><div className="card-row"><b>${p.customer}</b><span className=${'due' + (daysFrom(it.target) < 0 ? ' over' : '')}>Target ${fmtDate(it.target)}</span></div><span className="meta">${p.address}</span>
         <div className="inline"><a className="btn small" href=${'tel:' + p.phone.replace(/\s/g,'')}><${Icon} n="phone" s=${14}/>${p.phone}</a><a className="btn small" target="_blank" rel="noopener" href=${'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.address)}>Open map</a></div>
         ${p.notes && html`<span className="meta" style=${{color:'var(--ink)',borderLeft:'3px solid var(--red)',paddingLeft:10}}>${p.notes}</span>`}</div>
+      ${p.order && html`<div className="mcard"><div className="card-row"><b>Order <span className="mono">${p.order.code}</span></b><span className="meta">Job file</span></div>
+        <div className="inline" style=${{flexWrap:'wrap'}}>${p.order.proposal ? html`<a className="btn small" href=${p.order.proposal} target="_blank" rel="noopener">Proposal V${p.order.version} (elevations)</a>` : html`<span className="meta">No proposal on file</span>`}${p.order.dxf ? html`<a className="btn small" href=${p.order.dxf}>DXF</a>` : null}</div>
+        <span className="meta">Other items in this order: ${erp.items.filter(x => x.projectId === p.id && x.id !== it.id).map(x => x.code).join(', ') || 'none'}</span></div>`}
       <div className="mcard"><div className="card-row"><b>Production drawing</b>${d ? html`<span className="pill good">${d.rev} · latest approved</span>` : html`<span className="pill">None</span>`}</div>
         ${d && d.url ? html`<a className="big" style=${{textDecoration:'none'}} href=${d.url} target="_blank" rel="noopener">Open drawing ${d.rev}</a>` : d && html`<${Elevation} it=${it} wall=${wall}/>`}<span className="meta">${it.roomName}, wall ${it.wall}${wall ? ` · ${wall.w} × ${wall.h} mm` : ''}. Older revisions are hidden.</span>
         ${Object.keys(it.spec || {}).length > 0 && html`<${SpecTable} spec=${it.spec}/>`}</div>
@@ -3339,19 +3383,20 @@ function InstallApp({erp, ops}){
 const VIEWS = [
   {id:'dashboard', name:'Dashboard', icon:'dash'},
   {id:'pipeline', name:'Leads', icon:'board'},
-  {id:'orders', name:'Orders', icon:'doc', title:'Orders · floor plan to proposal'},
+  {id:'orders', name:'Orders', icon:'doc', title:'Orders · one job file from proposal to complaint'},
   {id:'inbox', name:'Inbox', icon:'chat'},
   {id:'partners', name:'Partners', icon:'users'},
-  {id:'automations', name:'Automations', icon:'bolt'},
   {id:'ops', name:'Control room', icon:'chart', g:'ops', title:'Control room · what needs action now'},
   {id:'projects', name:'Projects', icon:'folder', g:'ops'},
+  {id:'production', name:'Production', icon:'box', g:'ops', title:'Production · factory steps, packing and dispatch'},
   {id:'tasks', name:'Tasks', icon:'tasks', g:'ops'},
-  {id:'support', name:'Support', icon:'chat', g:'ops', title:'Customer support desk'},
-  {id:'survey', name:'Survey app', icon:'ruler', g:'ops', title:'Site survey app · mobile'},
-  {id:'install', name:'Installer app', icon:'tool', g:'ops', title:'Installer app · mobile'},
+  {id:'installers', name:'Fitters', icon:'tool', g:'ops', title:'Fitters · assign and schedule'},
   {id:'team', name:'Scorecards', icon:'users', g:'ops', title:'Scorecards · who delivers on time'},
-  {id:'customer', name:'Customer app', icon:'phone', g:'ops', title:'Customer app · preview'},
-  {id:'installers', name:'Installer management', icon:'tool', g:'admin', title:'Installer management'},
+  {id:'support', name:'Complaints', icon:'star', g:'after', title:'Complaints and service'},
+  {id:'survey', name:'Survey app', icon:'ruler', g:'apps', title:'Site survey app · mobile'},
+  {id:'install', name:'Fitter app', icon:'tool', g:'apps', title:'Fitter app · mobile'},
+  {id:'customer', name:'Customer app', icon:'phone', g:'apps', title:'Customer app · preview'},
+  {id:'automations', name:'Automations', icon:'bolt', g:'admin'},
   {id:'users', name:'Users and access', icon:'lock', g:'admin', title:'Users and access control'}];
 const viewFromHash = () => { const h = location.hash.slice(1).split('/')[0]; return VIEWS.some(v => v.id === h) ? h : 'pipeline'; };
 const projFromHash = () => { const x = location.hash.slice(1).split('/'); return x[0] === 'projects' && x[1] ? {id:decodeURIComponent(x[1]), tab:decodeURIComponent(x[2] || 'progress')} : null; };
@@ -3371,7 +3416,8 @@ function App(){
   const [pOpen, setPOpen] = useState(() => projFromHash()?.id || null), [pTab, setPTab] = useState(() => projFromHash()?.tab || 'progress');
   const [iOpen, setIOpen] = useState(null), [tOpen, setTOpen] = useState(null);
   const [newProj, setNewProj] = useState(false), [newTask, setNewTask] = useState(false), [taskInit, setTaskInit] = useState(null);
-  const [oOpen, setOOpen] = useState(orderFromHash), [newOrder, setNewOrder] = useState(false);
+  const [oOpen, setOOpen] = useState(orderFromHash), [newOrder, setNewOrder] = useState(false), [cmdk, setCmdk] = useState(false);
+  useEffect(() => { const k = e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k'){ e.preventDefault(); setCmdk(x => !x); } }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
   const queued = useQueueCount();
   const erpRef = useRef(erp); erpRef.current = erp;
   const appRef = useRef(null);
@@ -3465,7 +3511,8 @@ function App(){
   return html`<div className="app">
     <aside className="rail">
       <div className="brand"><${Mark}/><div><b>CRM +<br/>Operations</b></div></div>
-      ${[['crm','Sales · CRM'],['ops','Operations'],['admin','Admin']].filter(([g]) => VIEWS.some(v => (v.g || 'crm') === g && canView(erp, v.id))).map(([g, label]) => html`<div key=${g}>
+      <button className="gsearch" onClick=${() => setCmdk(true)} aria-label="Search everything"><${Icon} n="search" s=${15}/>Search<kbd>${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}</kbd></button>
+      ${[['crm','Sell'],['ops','Deliver'],['after','After-sales'],['apps','Field apps'],['admin','Admin']].filter(([g]) => VIEWS.some(v => (v.g || 'crm') === g && canView(erp, v.id))).map(([g, label]) => html`<div key=${g}>
         <div className="rail-label">${label}</div>
         <nav className="nav" aria-label=${label}>${VIEWS.filter(v => (v.g || 'crm') === g && canView(erp, v.id)).map(v => html`<button key=${v.id} aria-current=${view === v.id ? 'page' : undefined} onClick=${() => go(v.id)}><${Icon} n=${v.icon}/>${v.name}${v.id === 'inbox' && unread ? html`<span className="count num">${unread}</span>` : null}${v.id === 'tasks' && erp.tasks.filter(t => t.assignee === erp.me && t.status !== 'done' && daysFrom(t.deadline) <= 0).length ? html`<span className="count num" style=${{background:'var(--crit)'}}>${erp.tasks.filter(t => t.assignee === erp.me && t.status !== 'done' && daysFrom(t.deadline) <= 0).length}</span>` : null}</button>`)}</nav>
       </div>`)}
@@ -3481,8 +3528,9 @@ function App(){
 
     <main className="main">
       <header className="topbar">
-        <h1><span className="eyebrow">${meta.g === 'ops' ? 'MAKE MY SPACE OPERATIONS' : meta.g === 'admin' ? 'MAKE MY SPACE ADMIN' : 'MAKE MY SPACE CRM'}</span>${meta.title || (meta.name === 'Leads' ? 'Lead pipeline' : meta.name)}</h1>
+        <h1><span className="eyebrow">${({ops:'Deliver', after:'After-sales', apps:'Field apps', admin:'Admin'})[meta.g] || 'Sell'}</span>${meta.title || (meta.name === 'Leads' ? 'Lead pipeline' : meta.name)}</h1>
         ${SERVER.demoMode && html`<span className="sample hide-sm">Demo mode</span>`}
+        <button className="icon-btn mob-only" onClick=${() => setCmdk(true)} aria-label="Search everything"><${Icon} n="search"/></button>
         ${['dashboard','pipeline','inbox'].includes(view) && allowed && can(erp, 'crm') && html`<button className="btn" onClick=${() => setImporting(true)}><${Icon} n="folder" s=${16}/><span className="hide-sm">Import</span></button>`}
         ${['dashboard','pipeline','inbox'].includes(view) && allowed && html`<button className="btn primary" onClick=${() => setAdding(true)}><${Icon} n="plus" s=${16}/>Add lead</button>`}
         ${view === 'projects' && can(erp, 'assign') && html`<button className="btn primary" onClick=${() => setNewProj(true)}><${Icon} n="plus" s=${16}/>New project</button>`}
@@ -3506,6 +3554,7 @@ function App(){
       ${view === 'install' && html`<${InstallApp} key=${erp.me} erp=${erp} ops=${ops}/>`}
       ${view === 'team' && html`<${Team} erp=${erp}/>`}
       ${view === 'installers' && html`<${InstallerMgmt} erp=${erp} ui=${ui} ops=${ops} toast=${toast}/>`}
+      ${view === 'production' && html`<${Production} erp=${erp} ui=${ui} ops=${ops}/>`}
       ${view === 'customer' && html`<${CustomerApp} erp=${erp} ops=${ops} toast=${toast}/>`}
       ${view === 'users' && html`<${UsersAdmin} erp=${erp} ops=${ops} toast=${toast}/>`}
       <//>`}
@@ -3513,7 +3562,7 @@ function App(){
 
     <nav className="bottomnav" aria-label="Main">${VIEWS.filter(v => canView(erp, v.id)).map(v => html`<button key=${v.id} aria-current=${view === v.id ? 'page' : undefined} onClick=${() => go(v.id)}><${Icon} n=${v.icon} s=${20}/>${v.name}${v.id === 'inbox' && unread ? html`<span className="count">${unread}</span>` : null}</button>`)}</nav>
 
-    ${current && html`<${Drawer} lead=${current} leads=${leads} call=${call} money=${can(erp, 'money')} tab=${openTab} setTab=${setOpenTab} close=${() => setOpenId(null)} move=${moveLead} send=${send} follow=${setFollow} extra=${current.stage === 'won' && (can(erp, 'edit') || can(erp, 'crm')) ? html`<${ConvertBox} key=${current.id} lead=${current} erp=${erp} ops=${ops} ui=${ui}/>` : null} setOwner=${o => call('PATCH', `/leads/${current.id}`, {owner:o}, `${current.name} reassigned to ${o}.`)}/>`}
+    ${current && html`<${Drawer} lead=${current} leads=${leads} call=${call} money=${can(erp, 'money')} tab=${openTab} setTab=${setOpenTab} close=${() => setOpenId(null)} move=${moveLead} send=${send} follow=${setFollow} newOrder=${canOrder(erp) ? () => setNewOrder({client:current.name, phone:current.phone, city:current.area || 'Raipur'}) : null} extra=${current.stage === 'won' && (can(erp, 'edit') || can(erp, 'crm')) ? (current.orderCode && !erp.projects.some(p => p.leadId === current.id) ? html`<div className="panel" style=${{margin:'12px 16px 0'}}><h3>Start the project</h3><p className="hint">This lead has order ${current.orderCode}. Start the project from its job file so the scope comes from the proposal.</p><button className="btn primary small" onClick=${() => ui.openOrder(current.orderCode)}>Open job file</button></div>` : html`<${ConvertBox} key=${current.id} lead=${current} erp=${erp} ops=${ops} ui=${ui}/>`) : null} setOwner=${o => call('PATCH', `/leads/${current.id}`, {owner:o}, `${current.name} reassigned to ${o}.`)}/>`}
     ${adding && html`<${AddLead} leads=${leads} close=${() => setAdding(false)} add=${addLead} call=${call} erp=${erp}/>`}
     ${importing && html`<${LeadImport} close=${() => setImporting(false)} call=${call} toast=${toast}/>`}
     ${pOpen && erp.projects.some(p => p.id === pOpen) && html`<${ProjectDrawer} key=${pOpen} p=${erp.projects.find(p => p.id === pOpen)} erp=${erp} ui=${ui} ops=${ops} leads=${leads} tab=${pTab} setTab=${setPTab} item=${iOpen && erp.items.find(i => i.id === iOpen && i.projectId === pOpen)} closeItem=${() => setIOpen(null)} close=${() => { setIOpen(null); setPOpen(null); }}/>`}
@@ -3521,8 +3570,9 @@ function App(){
     ${iOpen && erp.items.find(i => i.id === iOpen) && !(pOpen && erp.items.find(i => i.id === iOpen).projectId === pOpen) && html`<${ItemModal} key=${iOpen} it=${erp.items.find(i => i.id === iOpen)} erp=${erp} ops=${ops} ui=${ui} close=${() => setIOpen(null)}/>`}
     ${newProj && html`<${NewProject} leads=${leads} erp=${erp} ops=${ops} ui=${ui} close=${() => setNewProj(false)}/>`}
     ${newTask && html`<${NewTask} erp=${erp} ops=${ops} close=${() => setNewTask(false)}/>`}
-    ${newOrder && html`<${NewOrder} call=${call} close=${() => setNewOrder(false)} onMade=${code => { go('orders'); setOOpen(code); }}/>`}
-    ${oOpen && html`<${OrderDrawer} key=${oOpen} code=${oOpen} erp=${erp} ui=${ui} call=${call} toast=${toast} close=${() => setOOpen(null)}/>`}
+    ${cmdk && html`<${CommandK} erp=${erp} leads=${leads} ui=${ui} close=${() => setCmdk(false)}/>`}
+    ${newOrder && html`<${NewOrder} init=${newOrder === true ? null : newOrder} call=${call} close=${() => setNewOrder(false)} onMade=${code => { go('orders'); setOOpen(code); }}/>`}
+    ${oOpen && html`<${OrderDrawer} key=${oOpen} code=${oOpen} erp=${erp} ui=${ui} ops=${ops} call=${call} toast=${toast} close=${() => setOOpen(null)}/>`}
     ${lostFor && html`<${LostDialog} lead=${leads.find(l => l.id === lostFor)} close=${() => setLostFor(null)} pick=${r => { const id = lostFor; setLostFor(null); moveLead(id, 'lost', r); }}/>`}
     <div className="toasts" role="status" aria-live="polite">${toasts.map(t => html`<div className=${'toast' + (t.kind === 'err' ? ' err' : '')} key=${t.id}><${Icon} n=${t.kind === 'err' ? 'x' : 'check'} s=${16}/><span>${t.text}</span></div>`)}</div>
   </div>`;
@@ -3537,6 +3587,21 @@ function OrderStatus({o}){
   const [label, cls] = ORDER_STATUS[o.status] || [o.status, ''];
   const live = o.latest && ['queued','running'].includes(o.latest.status);
   return html`<span className=${'pill ' + cls}>${live ? html`<i className="dot-live"></i>` : null}${live ? (o.latest.step || 'Waiting to start') : label}${o.version && !live ? ' · V' + o.version : ''}</span>`;
+}
+function orderWhere(o){
+  const it = o.items || {n:0}, n = Number(it.n || 0);
+  if (o.openTickets) return [`${o.openTickets} complaint${o.openTickets > 1 ? 's' : ''} open`, 'crit'];
+  if (o.rating) return ['Feedback ' + '★'.repeat(o.rating), 'good'];
+  if (o.projectId){
+    if (n && it.fitted === n) return ['Fitted', 'good'];
+    if (it.fitted || (n && it.delivered === n)) return [`Fitting · ${it.fitted}/${n}`, ''];
+    if (it.delivered || (n && it.made === n)) return [`Packing & dispatch · ${it.delivered}/${n}`, ''];
+    if (n) return [`Production · ${it.made}/${n} made`, ''];
+    return ['Project started · survey', ''];
+  }
+  if (o.status === 'ready') return [o.leadStage === 'won' ? 'Won · start project' : 'Proposal ready', o.leadStage === 'won' ? 'warn' : ''];
+  if (o.status === 'failed') return ['Needs attention', 'crit'];
+  return ['Designing', ''];
 }
 function Orders({erp, ui, openOrder}){
   const [q, setQ] = useState(''), [st, setSt] = useState('all');
@@ -3556,12 +3621,12 @@ function Orders({erp, ui, openOrder}){
     ${can(erp, 'admin') && html`<${ProposalRates}/>`}
     ${!list.length ? html`<div className="panel" style=${{maxWidth:620}}><h3>${(erp.orders || []).length ? 'No order matches' : 'No orders yet'}</h3><p className="hint" style=${{marginBottom:0}}>Press <b>New order</b>, upload the client's floor plan and fill the short form. The order gets its code at once; the wardrobe proposal with elevations, the DXF and the quotation follow in a few minutes. Everything for that client then runs from the order.</p></div>` :
     html`<div className="table-wrap"><table>
-      <thead><tr><th>Order</th><th>Client</th><th>Status</th><th>Lead / project</th>${can(erp, 'money') ? html`<th style=${{textAlign:'right'}}>Quotation</th>` : null}<th>By</th><th>Created</th></tr></thead>
+      <thead><tr><th>Order</th><th>Client</th><th>Proposal</th><th>Where it is</th>${can(erp, 'money') ? html`<th style=${{textAlign:'right'}}>Quotation</th>` : null}<th>By</th><th>Created</th></tr></thead>
       <tbody>${list.map(o => html`<tr key=${o.code} className="click" onClick=${() => openOrder(o.code)} tabIndex="0" onKeyDown=${e => e.key === 'Enter' && openOrder(o.code)}>
         <td className="mono" style=${{fontWeight:600,whiteSpace:'nowrap'}}>${o.code}</td>
         <td><b style=${{fontWeight:600}}>${o.client}</b><div className="sub">${[o.phone, o.city].filter(Boolean).join(' · ')}</div></td>
         <td><${OrderStatus} o=${o}/></td>
-        <td className="sub">${o.projectCode ? html`<span className="mono">${o.projectCode}</span>` : o.leadStage ? (STAGES.find(s => s.id === o.leadStage)?.name || o.leadStage) : '—'}</td>
+        <td>${(([t, c]) => html`<span className=${'pill ' + c}>${t}</span>`)(orderWhere(o))}<div className="sub">${o.projectCode ? html`<span className="mono">${o.projectCode}</span>` : o.leadStage ? 'Lead: ' + (STAGES.find(s => s.id === o.leadStage)?.name || o.leadStage) : 'No lead'}</div></td>
         ${can(erp, 'money') ? html`<td className="num" style=${{textAlign:'right'}}>${o.total ? lakh(o.total) : '—'}</td>` : null}
         <td className="sub">${uname(o.by)}</td><td className="sub" style=${{whiteSpace:'nowrap'}}>${fmtDT(o.at)}</td></tr>`)}</tbody></table></div>`}
   </section>`;
@@ -3579,8 +3644,8 @@ function ProposalRates(){
         <div className="form-foot">${msg && html`<span className="sub">${msg}</span>`}<button className="btn primary" disabled=${busy} onClick=${save}>${busy ? 'Saving…' : 'Save rates'}</button></div></div>` : html`<p className="sub">${msg || 'Loading…'}</p>`}`}
   </div>`;
 }
-function NewOrder({close, call, onMade}){
-  const [f, setF] = useState({client:'', phone:'', city:'Raipur', address:'', source:'walkin', ceiling:'', ceilingOther:'', rooms:'', finishes:'', notes:''});
+function NewOrder({close, call, onMade, init}){
+  const [f, setF] = useState({client:'', phone:'', city:'Raipur', address:'', source:'walkin', ceiling:'', ceilingOther:'', rooms:'', finishes:'', notes:'', ...(init || {})});
   const [plan, setPlan] = useState(null), [busy, setBusy] = useState(false), [err, setErr] = useState('');
   const set = (k, v) => setF(x => ({...x, [k]:v}));
   const pick = async file => { setErr(''); setBusy(true); try { const sl = await uploadFile(file, {what:'the floor plan as a PDF, JPG or PNG'}); setPlan({ref:sl.ref, name:file.name}); } catch(e){ setErr(e.message); } setBusy(false); };
@@ -3608,64 +3673,250 @@ function NewOrder({close, call, onMade}){
         <div className="form-foot"><button type="button" className="btn ghost" onClick=${close}>Cancel</button><button type="submit" className="btn primary" disabled=${!ok}>${busy && plan ? 'Creating…' : 'Create order'}</button></div>
       </div></form></div>`;
 }
-function OrderDrawer({code, erp, ui, call, toast, close}){
+/* ---------- search everything (Ctrl/⌘ K): order code, client, phone, project, item, complaint ---------- */
+function CommandK({erp, leads, ui, close}){
+  const [q, setQ] = useState(''), [sel, setSel] = useState(0);
+  const norm = s => String(s || '').toLowerCase();
+  const digits = s => String(s || '').replace(/\D/g, '');
+  const hit = (...xs) => { const t = norm(q).trim(); if (!t) return false; const d = digits(q); return xs.some(x => norm(x).includes(t) || (d.length >= 4 && digits(x).includes(d))); };
+  const res = !q.trim() ? [] : [
+    ...(erp.orders || []).filter(o => hit(o.code, o.client, o.phone, o.city)).map(o => ({k:'Order', id:'o' + o.code, title:o.code + ' · ' + o.client, sub:[o.phone, o.projectCode].filter(Boolean).join(' · '), go:() => ui.openOrder(o.code)})),
+    ...leads.filter(l => hit(l.name, l.phone, l.orderCode, l.area)).map(l => ({k:'Lead', id:'l' + l.id, title:l.name, sub:[l.phone, l.orderCode, STAGES.find(s => s.id === l.stage)?.name].filter(Boolean).join(' · '), go:() => ui.openLead(l.id)})),
+    ...erp.projects.filter(p => hit(p.code, p.customer, p.phone, p.orderCode, p.address)).map(p => ({k:'Project', id:'p' + p.id, title:p.code + ' · ' + p.customer, sub:[p.orderCode, p.address].filter(Boolean).join(' · '), go:() => ui.openProject(p.id)})),
+    ...erp.items.filter(i => hit(i.code)).map(i => ({k:'Item', id:'i' + i.id, title:i.code, sub:(i.roomName || '') + ', wall ' + i.wall, go:() => ui.openItem(i.id)})),
+    ...(erp.tickets || []).filter(t => hit(t.no, t.customer, t.phone, t.project)).map(t => ({k:'Complaint', id:'t' + t.id, title:t.no + ' · ' + t.customer, sub:t.statusLabel, go:() => ui.go('support')}))
+  ].slice(0, 30);
+  const pick = r => { close(); r.go(); };
+  const key = e => { if (e.key === 'Escape') close(); else if (e.key === 'ArrowDown'){ e.preventDefault(); setSel(x => Math.min(res.length - 1, x + 1)); } else if (e.key === 'ArrowUp'){ e.preventDefault(); setSel(x => Math.max(0, x - 1)); } else if (e.key === 'Enter' && res[sel]) pick(res[sel]); };
+  return html`<div className="cmdk" role="dialog" aria-modal="true" aria-label="Search"><div className="scrim" onClick=${close}></div><div className="box2">
+    <input autoFocus value=${q} onInput=${e => { setQ(e.target.value); setSel(0); }} onKeyDown=${key} placeholder="Search order code, client, phone, project or complaint" aria-label="Search everything"/>
+    <div className="res" role="listbox">${res.map((r, i) => html`<button key=${r.id} role="option" aria-selected=${i === sel} onMouseEnter=${() => setSel(i)} onClick=${() => pick(r)}><span className="k">${r.k}</span><span style=${{minWidth:0}}><b style=${{fontWeight:600}}>${r.title}</b><div className="sub" style=${{whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>${r.sub}</div></span></button>`)}
+      ${q.trim() && !res.length ? html`<p className="hint" style=${{padding:'14px 18px',margin:0}}>Nothing found for “${q}”.</p>` : null}
+      ${!q.trim() ? html`<p className="hint" style=${{padding:'14px 18px',margin:0}}>Type an order code like MMS-2612-0001, a client's name, or the last digits of a phone number.</p>` : null}</div>
+  </div></div>`;
+}
+
+/* ---------- Production board: everything between approved drawing and the fitter ---------- */
+function Production({erp, ui, ops}){
+  const [f, setF] = useState('all'), [q, setQ] = useState('');
+  const proj = id => erp.projects.find(p => p.id === id) || {};
+  const live = erp.items.filter(i => PIDX(i.stage) >= PIDX('drawing') && PIDX(i.stage) <= PIDX('dispatch'));
+  const groups = [['all','All',live], ['drawing','Drawing',live.filter(i => i.stage === 'drawing')], ['pi','Factory PI',live.filter(i => i.stage === 'pi')], ['order','In production',live.filter(i => i.stage === 'order')], ['dispatch','Packing & dispatch',live.filter(i => i.stage === 'dispatch')]];
+  const shown = (groups.find(g => g[0] === f) || groups[0])[2].filter(i => { const p = proj(i.projectId); return !q || (i.code + ' ' + p.code + ' ' + (p.customer || '') + ' ' + (p.orderCode || '')).toLowerCase().includes(q.toLowerCase()); })
+    .sort((a, b) => (a.target || '') < (b.target || '') ? -1 : 1);
+  const edit = can(erp, 'edit');
+  const toggle = (i, id) => ops.api('POST', `/items/${i.id}/production`, {step:id, done:!(i.productionSteps || {})[id]}, null);
+  return html`<section className="view">
+    <div className="toolbar"><label className="search"><${Icon} n="search" s=${16}/><input placeholder="Item, project, client or order code" value=${q} onInput=${e => setQ(e.target.value)} aria-label="Search production"/></label></div>
+    <div className="chips" style=${{marginBottom:14}}>${groups.map(([id, n, list]) => html`<button key=${id} className="chip" aria-pressed=${f === id} onClick=${() => setF(id)}>${n} <span className="n">${list.length}</span></button>`)}</div>
+    ${!shown.length ? html`<div className="panel" style=${{maxWidth:620}}><h3>Nothing here</h3><p className="hint" style=${{marginBottom:0}}>Items show up here once their production drawing is being made, and leave when they are delivered to site for the fitter.</p></div>` :
+    html`<div className="table-wrap"><table><thead><tr><th>Item</th><th>Client · order</th><th>Stage</th><th>Drawing</th><th>Factory steps</th><th>Packing list</th><th>Target</th></tr></thead>
+      <tbody>${shown.map(i => { const p = proj(i.projectId), d = latestDrawing(i), steps = i.productionSteps || {}, done = PRODUCTION_STEPS.filter(([id]) => steps[id]).length;
+        return html`<tr key=${i.id}>
+          <td><button className="linkbtn" style=${{margin:0,color:'var(--ink)',fontWeight:600,textDecoration:'none'}} onClick=${() => ui.openItem(i.id)}><span className="mono">${i.code}</span></button><div className="sub">${i.roomName}, wall ${i.wall}</div></td>
+          <td><b style=${{fontWeight:600}}>${p.customer || ''}</b><div className="sub">${p.orderCode ? html`<a href=${'#orders/' + p.orderCode} className="mono" style=${{color:'var(--red)'}}>${p.orderCode}</a>` : p.code}</div></td>
+          <td><${StagePill} stage=${i.stage}/>${i.stage === 'pi' && !i.prodPiNo ? html`<div className="sub">PI not raised</div>` : i.stage === 'order' && !i.hwReceived ? html`<div className="sub">Hardware awaited</div>` : null}</td>
+          <td>${d ? html`<a href=${d.url} target="_blank" rel="noopener" className=${'pill ' + (d.approved ? 'good' : 'warn')} style=${{textDecoration:'none'}}>${d.rev} ${d.approved ? 'approved' : 'sent'}</a>` : html`<span className="pill">None</span>`}</td>
+          <td>${['order','dispatch'].includes(i.stage) || done ? html`<div className="prod-steps">${PRODUCTION_STEPS.map(([id, n]) => html`<label key=${id} className=${steps[id] ? 'on' : ''} title=${n}><input type="checkbox" disabled=${!edit} checked=${!!steps[id]} onChange=${() => toggle(i, id)}/>${n.split(' ')[0]}</label>`)}</div><div className="sub" style=${{marginTop:4}}>${i.productionDone ? 'Production complete' : `${done}/5 done`}</div>` : html`<span className="sub">Starts after PI</span>`}</td>
+          <td>${i.boxes.length ? html`<span className="num">${i.boxes.length} box${i.boxes.length === 1 ? '' : 'es'}</span>` : html`<span className="sub">Comes with the drawing</span>`}${i.dispatch ? html`<div className="sub">Dispatched ${i.dispatch.date ? fmtDate(i.dispatch.date) : ''}</div>` : null}</td>
+          <td><span className=${'due' + (daysFrom(i.target) < 0 ? ' over' : '')}>${i.target ? fmtDate(i.target) : '—'}</span></td></tr>`; })}</tbody></table></div>`}
+  </section>`;
+}
+
+/* ---------- the job file: one order code from lead to complaint ---------- */
+const JSTEPS = [['lead','Lead','Lead'],['proposal','Proposal','Proposal'],['project','Project & tasks','Project'],['production','Production','Production'],['packing','Packing & dispatch','Packing'],['fitting','Fitting','Fitting'],['feedback','Feedback','Feedback'],['complaints','Complaints','Complaints']];
+function journeyOf(o){
+  const ready = o.versions.find(v => v.status === 'ready'), designing = o.versions.some(v => ['queued','running'].includes(v.status));
+  const j = o.journey, its = j ? j.items : [], n = its.length;
+  const cnt = f => its.filter(f).length, all = f => n > 0 && its.every(f);
+  const pastProd = i => i.productionDone || PIDX(i.stage) > PIDX('order');
+  const openT = j ? j.tickets.filter(t => t.status !== 'closed').length : 0;
+  const s = {
+    lead:{done:!!o.lead, sub:o.lead ? (STAGES.find(x => x.id === o.lead.stage)?.name || o.lead.stage) : 'No lead yet'},
+    proposal:{done:!!ready, live:designing, sub:ready ? `V${ready.version} ready` : designing ? 'Designing…' : 'Not ready'},
+    project:{done:!!o.project, sub:o.project ? `${j.tasks.open} open task${j.tasks.open === 1 ? '' : 's'}${j.tasks.overdue ? ` · ${j.tasks.overdue} late` : ''}` : 'Not started'},
+    production:{done:all(pastProd), sub:n ? `${cnt(pastProd)}/${n} made` : '—'},
+    packing:{done:all(i => i.delivered), sub:n ? `${cnt(i => i.delivered)}/${n} delivered` : '—'},
+    fitting:{done:all(i => i.installDone), sub:n ? (all(i => i.installDone) ? 'All fitted' : `${cnt(i => i.installer)}/${n} assigned`) : '—'},
+    feedback:{done:!!o.project?.feedback, sub:o.project?.feedback ? '★'.repeat(o.project.feedback.rating) : 'After handover'},
+    complaints:{done:!!j && j.tickets.length > 0 && openT === 0, warn:openT > 0, sub:!j ? '—' : openT ? `${openT} open` : j.tickets.length ? 'All resolved' : 'None'}
+  };
+  const current = (JSTEPS.find(([id]) => !s[id].done && id !== 'complaints') || ['complaints'])[0];
+  return {s, current};
+}
+function JSec({id, at, act, children}){
+  return at === id ? html`<section className="jsec" id=${'js-' + id}><div className="jsec-h"><h3>${JSTEPS.find(x => x[0] === id)[1]}</h3>${act || null}</div>${children}</section>` : null;
+}
+function JobStepper({o, at, setAt}){
+  const {s, current} = journeyOf(o);
+  return html`<ol className="jsteps" aria-label="Order journey">${JSTEPS.map(([id, full, name], i) => html`<li key=${id}><button className=${'jstep' + (s[id].done ? ' done' : '') + (id === current ? ' cur' : '') + (s[id].warn ? ' warn' : '') + (at === id ? ' on' : '')} onClick=${() => setAt(id)} aria-current=${at === id ? 'step' : undefined}>
+    <span className="jn">${s[id].done ? html`<${Icon} n="check" s=${12}/>` : i + 1}</span><span className="jt"><b>${name}</b><small>${s[id].live ? html`<i className="dot-live"></i>` : null}${s[id].sub}</small></span></button></li>`)}</ol>`;
+}
+function OrderDrawer({code, erp, ui, ops, call, toast, close}){
   const [o, setO] = useState(null), [err, setErr] = useState(''), [req, setReq] = useState(''), [note, setNote] = useState(''), [busy, setBusy] = useState(false);
+  const [at, setAtRaw] = useState(null), [modal, setModal] = useState(null), picked = useRef(false);
+  const setAt = id => { picked.current = true; setAtRaw(id); };
   const sig = useRef('');
   const load = async () => { try { const r = await API.call('GET', `/orders/${encodeURIComponent(code)}`); setO(r.order); setErr('');
-    const s2 = r.order.versions.map(v => v.version + v.status).join(); if (sig.current && sig.current !== s2) ui.refresh(); sig.current = s2; } catch(e){ setErr(e.message); } };
+    const s2 = r.order.versions.map(v => v.version + v.status).join() + (r.order.project?.id || ''); if (sig.current && sig.current !== s2) ui.refresh(); sig.current = s2; } catch(e){ setErr(e.message); } };
   useEffect(() => { load(); }, [code]);
+  useEffect(() => { if (o && !picked.current) setAtRaw(journeyOf(o).current); }, [o]);
   const live = o && o.versions.some(v => ['queued','running'].includes(v.status) || Object.values(v.extras || {}).includes('running'));
   const generate = async (v, what) => { try { const r = await API.call('POST', `/orders/${encodeURIComponent(code)}/versions/${v.version}/generate`, {what}); setO(r.order); } catch(e){ toast(e.message, 'err'); } };
   useEffect(() => { if (!live) return; const t = setInterval(load, 5000); return () => clearInterval(t); }, [live, code]);
-  useEffect(() => { const k = e => e.key === 'Escape' && close(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
+  useEffect(() => { const k = e => e.key === 'Escape' && !modal && close(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [modal]);
   const newVersion = async (retry) => { setBusy(true); const r = await call('POST', `/orders/${encodeURIComponent(code)}/versions`, retry ? {retry:true} : {request:req}, res => retry ? 'Started again.' : `V${res.version} is being designed.`); setBusy(false); if (r) { setReq(''); load(); } };
   const addNote = async () => { if (!note.trim()) return; try { const r = await API.call('POST', `/orders/${encodeURIComponent(code)}/notes`, {text:note}); setO(r.order); setNote(''); } catch(e){ toast(e.message, 'err'); } };
   const share = async v => { try { const r = await API.call('POST', `/orders/${encodeURIComponent(code)}/versions/${v.version}/share`, {}); const text = `Hi ${r.firstName}, here is your wardrobe proposal from Make My Space (order ${o.code}): ${r.url}`;
     try { await navigator.clipboard.writeText(r.url); } catch(e){}
     toast('Link copied (valid 30 days).', '', {label:'WhatsApp', fn:() => window.open(`https://wa.me/${(o.phone || '').replace(/\D/g, '').replace(/^(\d{10})$/, '91$1')}?text=${encodeURIComponent(text)}`, '_blank')}); } catch(e){ toast(e.message, 'err'); } };
-  const latest = o?.versions[0];
+  const latest = o?.versions[0], ready = o?.versions.find(v => v.status === 'ready');
+  const j = o?.journey, its = j?.items || [];
+  const goItem = id => { close(); ui.openProject(o.project.id, 'items'); setTimeout(() => ui.openItem(id), 50); };
+  const empty = text => html`<p className="hint" style=${{margin:0}}>${text}</p>`;
   return html`<div>
     <div className="scrim" onClick=${close}></div>
-    <aside className="drawer" role="dialog" aria-label=${'Order ' + code} style=${{width:'min(760px,100%)'}}>
+    <aside className="drawer" role="dialog" aria-label=${'Order ' + code} style=${{width:'min(980px,100%)'}}>
       <div className="d-head">
         <div className="d-title">
           <div style=${{minWidth:0}}>
-            <span className="mono" style=${{fontSize:12,color:'var(--muted)'}}>ORDER</span>
-            <h2 className="mono" style=${{letterSpacing:.5}}>${code}</h2>
-            ${o && html`<div className="phone">${o.client}${o.phone ? ' · ' + o.phone : ''}${o.city ? ' · ' + o.city : ''}</div>`}
+            <span className="kicker" style=${{fontSize:10.5}}>Job file</span>
+            <h2 className="mono" style=${{letterSpacing:.5,marginTop:4}}>${code}</h2>
+            ${o && html`<div className="phone">${o.client}${o.phone ? ' · ' + o.phone : ''}${o.city ? ' · ' + o.city : ''}${o.project ? html` · <span className="mono">${o.project.code}</span>` : null}</div>`}
           </div>
-          <div className="d-actions"><button className="icon-btn" onClick=${() => { navigator.clipboard?.writeText(code); toast('Order code copied.'); }} aria-label="Copy order code" title="Copy order code"><${Icon} n="doc"/></button><button className="icon-btn" onClick=${close} aria-label="Close"><${Icon} n="x"/></button></div>
+          <div className="d-actions">
+            ${o?.phone && html`<a className="icon-btn" href=${'tel:' + o.phone.replace(/\s/g, '')} aria-label="Call the client" title="Call the client"><${Icon} n="phone"/></a>`}
+            <button className="icon-btn" onClick=${() => { navigator.clipboard?.writeText(code); toast('Order code copied.'); }} aria-label="Copy order code" title="Copy order code"><${Icon} n="doc"/></button>
+            <button className="icon-btn" onClick=${close} aria-label="Close"><${Icon} n="x"/></button></div>
         </div>
-        ${o && html`<div style=${{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
-          <${OrderStatus} o=${{status:o.status, version:latest && latest.status === 'ready' ? latest.version : 0, latest:latest ? {status:latest.status, step:latest.step} : null}}/>
-          ${o.lead && html`<button className="btn small" onClick=${() => { close(); ui.openLead(o.lead.id); }}>Lead · ${STAGES.find(s => s.id === o.lead.stage)?.name || o.lead.stage}</button>`}
-          ${o.project && html`<button className="btn small" onClick=${() => { close(); ui.openProject(o.project.id); }}>Project <span className="mono">${o.project.code}</span></button>`}
-          ${o.plan.url && html`<a className="btn small" href=${o.plan.url} target="_blank" rel="noopener">Floor plan</a>`}
-        </div>`}
+        ${o && html`<${JobStepper} o=${o} at=${at} setAt=${setAt}/>`}
       </div>
       <div className="d-body">
         ${err && html`<div className="panel"><p style=${{color:'var(--red)',margin:0}}>${err}</p></div>`}
         ${!o && !err && html`<p className="sub" style=${{padding:16}}>Loading…</p>`}
         ${o && html`<div className="details" style=${{display:'grid',gap:14}}>
-          ${!o.engine.key && html`<div className="panel" style=${{borderTopColor:'var(--red)'}}><h3>Claude API key needed</h3><p className="hint" style=${{marginBottom:0}}>The designer needs a Claude API key on the server. The owner adds <b>ANTHROPIC_API_KEY</b> in Hostinger → Websites → erp.makemyspace.in → Node.js → Environment variables, and saves. The app restarts and this order starts by itself.</p></div>`}
-          ${o.engine.key && o.engine.state !== 'ready' && html`<div className="panel"><h3>Design engine starting</h3><p className="hint" style=${{marginBottom:0}}>The server is setting up the drawing tools (${o.engine.state}${o.engine.note ? ': ' + o.engine.note : ''}). The order waits and starts when it is ready.</p></div>`}
-          ${o.versions.map((v, i) => html`<${OrderVersion} key=${v.id} v=${v} o=${o} erp=${erp} first=${i === 0} share=${share} retry=${() => newVersion(true)} busy=${busy} generate=${generate}/>`)}
-          ${latest && !live && latest.status === 'ready' && html`<div className="panel">
-            <h3>Ask for V${latest.version + 1}</h3><p className="hint">Write what should change. The designer starts from V${latest.version}; V${latest.version} stays as it is.</p>
-            <textarea rows="3" style=${{width:'100%',font:'inherit',padding:10}} value=${req} onInput=${e => setReq(e.target.value)} placeholder="e.g. Client wants a dressing unit on wall B, locker in the master, light oak instead of walnut"></textarea>
-            <div className="inline" style=${{justifyContent:'flex-end',marginTop:8}}><button className="btn primary" disabled=${busy || !req.trim()} onClick=${() => newVersion(false)}>${busy ? 'Starting…' : `Make V${latest.version + 1}`}</button></div>
-          </div>`}
-          <div className="panel"><h3>Order details</h3>
-            <dl className="kv">${[['Ceiling', o.form.ceiling || 'From the plan'], ['Rooms', o.form.rooms || 'All wardrobes on the plan'], ['Finishes', o.form.finishes || 'Defaults'], ['Address', o.address || '—'], ['Created by', uname(o.by) + ', ' + fmtDT(o.at)]].map(([k, v]) => html`<div key=${k}><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>
+          <${JSec} at=${at} id="lead" act=${o.lead && html`<button className="btn small" onClick=${() => { close(); ui.openLead(o.lead.id); }}>Open lead</button>`}>
+            ${o.lead ? html`<dl className="kv">${[['Stage', STAGES.find(s => s.id === o.lead.stage)?.name || o.lead.stage], ['Owner', uname(o.lead.owner) || '—'], ...(o.lead.value !== null ? [['Deal value', o.lead.value ? inr(o.lead.value) : '—']] : []), ['Order made by', uname(o.by) + ', ' + fmtDT(o.at)]].map(([k, v]) => html`<div key=${k}><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>`
+              : empty('This order has no lead because no mobile number was given. Add the client as a lead with their number to follow up on WhatsApp and to start a project.')}
+          <//>
+          <${JSec} at=${at} id="proposal" act=${o.plan.url && html`<a className="btn small" href=${o.plan.url} target="_blank" rel="noopener">Floor plan</a>`}>
+            ${!o.engine.key && html`<div className="banner warn" style=${{marginBottom:12}}>The designer needs the Claude API key on the server (Hostinger → Environment variables → ANTHROPIC_API_KEY).</div>`}
+            ${o.engine.key && o.engine.state !== 'ready' && html`<div className="banner" style=${{marginBottom:12}}>The drawing tools are starting on the server (${o.engine.state}). The order starts by itself.</div>`}
+            <div style=${{display:'grid',gap:12}}>${o.versions.map((v, i) => html`<${OrderVersion} key=${v.id} v=${v} o=${o} erp=${erp} first=${i === 0} share=${share} retry=${() => newVersion(true)} busy=${busy} generate=${generate}/>`)}</div>
+            ${latest && !live && latest.status === 'ready' && html`<div className="box" style=${{marginTop:12}}>
+              <b style=${{fontWeight:600}}>Client wants changes? Ask for V${latest.version + 1}</b><p className="hint" style=${{margin:'4px 0 8px'}}>Write all the changes at once. V${latest.version} stays as it is.</p>
+              <textarea rows="3" style=${{width:'100%',font:'inherit',padding:10}} value=${req} onInput=${e => setReq(e.target.value)} placeholder="e.g. Dressing unit on wall B, locker in the master, light oak instead of walnut"></textarea>
+              <div className="inline" style=${{justifyContent:'flex-end',marginTop:8}}><button className="btn" disabled=${busy || !req.trim()} onClick=${() => newVersion(false)}>${busy ? 'Starting…' : `Make V${latest.version + 1}`}</button></div></div>`}
+            ${ready && !o.project && html`<div className="jnext"><span>Client said yes?</span><button className="btn primary" onClick=${() => setAt('project')}>Start the project →</button></div>`}
+          <//>
+          <${JSec} at=${at} id="project" act=${o.project && html`<button className="btn small" onClick=${() => { close(); ui.openProject(o.project.id); }}>Open project</button>`}>
+            ${!o.project ? (ready ? html`<div>
+                <p style=${{marginTop:0}}>When the client confirms, start the project here. The lead is marked won, the scope of work is taken from the walls in V${ready.version}, the site survey is booked and the first tasks go out.</p>
+                ${o.lead ? html`<button className="btn primary" onClick=${() => setModal('start')}>Start project</button>` : empty('Add the client as a lead (with a mobile number) first.')}</div>`
+              : empty('The project can start once a proposal is ready.'))
+            : html`<dl className="kv">${[['Project', o.project.code], ['Coordinator', uname(o.project.pm)], ['Target', fmtDate(o.project.target)], ['Site survey', o.project.survey?.status === 'submitted' ? 'Done' : o.project.survey?.at ? 'Booked ' + fmtDT(o.project.survey.at) : '—'], ['Site ready', o.project.siteReady ? 'Yes' : 'Not yet']].map(([k, v]) => html`<div key=${k}><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>
+              <h4 className="jh4">Open tasks · ${j.tasks.open}${j.tasks.overdue ? html` <span className="pill crit">${j.tasks.overdue} late</span>` : null}</h4>
+              ${j.tasks.list.length ? html`<div className="jlist">${j.tasks.list.map(t => html`<button key=${t.id} className="jrow" onClick=${() => { close(); ui.openTask(t.id); }}><span className="grow">${t.title}</span><span className="sub">${uname(t.assignee)}</span><span className=${'due' + (daysFrom(t.deadline) < 0 ? ' over' : daysFrom(t.deadline) === 0 ? ' today' : '')}>${daysFrom(t.deadline) < 0 ? -daysFrom(t.deadline) + 'd late' : fmtDate(t.deadline)}</span></button>`)}</div>` : empty('No open tasks.')}`}
+          <//>
+          <${JSec} at=${at} id="production" act=${o.project && can(erp, 'projects') && html`<button className="btn small" onClick=${() => { close(); ui.go('production'); }}>Production board</button>`}>
+            ${!its.length ? empty(o.project ? 'Items appear here after the site survey.' : 'Production starts after the project is started.') : html`<div className="jlist">${its.map(i => html`<button key=${i.id} className="jrow" onClick=${() => goItem(i.id)}>
+              <span className="mono" style=${{fontWeight:600,minWidth:92}}>${i.code}</span><span className="grow">${i.room}, wall ${i.wall}</span>
+              <span className="sub">${i.drawing ? (i.drawing.approved ? 'Drawing approved' : 'Drawing sent') : 'No drawing'}</span>
+              <span className="jbar" title=${i.steps + ' of 5 factory steps'}><i style=${{width:(i.productionDone ? 100 : i.steps * 20) + '%'}}></i></span><${StagePill} stage=${i.stage}/></button>`)}</div>
+              <p className="hint" style=${{margin:'10px 0 0'}}>Bar = factory steps (cutting, edging, drilling, assembly, packing). Tap an item for its drawing, PI and hardware.</p>`}
+          <//>
+          <${JSec} at=${at} id="packing">
+            ${!its.length ? empty('Packing lists are made with each production drawing.') : html`<div className="jlist">${its.map(i => html`<button key=${i.id} className="jrow" onClick=${() => goItem(i.id)}>
+              <span className="mono" style=${{fontWeight:600,minWidth:92}}>${i.code}</span><span className="grow">Packing list: ${i.boxes} box${i.boxes === 1 ? '' : 'es'}${i.boxesGot ? ` · ${i.boxesGot} checked at site` : ''}</span>
+              <span className="sub">${i.dispatch ? `Dispatched ${i.dispatch.date ? fmtDate(i.dispatch.date) : ''} ${i.dispatch.vehicle}` : 'Not dispatched'}</span>
+              <span className=${'pill ' + (i.delivered ? 'good' : '')}>${i.delivered ? 'At site' : 'Not at site'}</span></button>`)}</div>`}
+          <//>
+          <${JSec} at=${at} id="fitting" act=${o.project && can(erp, 'assign') && its.length > 0 && html`<button className="btn primary small" onClick=${() => setModal('fitter')}>Assign fitter</button>`}>
+            ${!its.length ? empty('Fitters are assigned once the items exist.') : html`<div className="jlist">${its.map(i => html`<button key=${i.id} className="jrow" onClick=${() => goItem(i.id)}>
+              <span className="mono" style=${{fontWeight:600,minWidth:92}}>${i.code}</span><span className="grow">${i.installer ? html`<b style=${{fontWeight:600}}>${uname(i.installer)}</b>` : html`<span style=${{color:'var(--red)'}}>No fitter yet</span>`}</span>
+              <span className="sub">${i.target ? 'Target ' + fmtDate(i.target) : ''}</span>
+              <span className=${'pill ' + (i.installDone ? 'good' : i.snags ? 'crit' : '')}>${i.installDone ? (i.signedOff ? 'Fitted · signed off' : 'Fitted') : i.snags ? i.snags + ' snag' : i.stage === 'install' ? 'Fitting' : 'Waiting'}</span></button>`)}</div>
+              <p className="hint" style=${{margin:'10px 0 0'}}>The fitter's app opens this order with the proposal, production drawings, packing list, customer address and phone. Nothing to send by hand.</p>`}
+          <//>
+          <${JSec} at=${at} id="feedback">
+            ${o.project?.feedback ? html`<div><span style=${{fontSize:22,letterSpacing:2}}>${'★'.repeat(o.project.feedback.rating)}${'☆'.repeat(5 - o.project.feedback.rating)}</span><p style=${{margin:'6px 0 0'}}>${o.project.feedback.comment || 'No comment.'}</p><p className="sub">${fmtDT(o.project.feedback.at)}</p></div>`
+              : !o.project ? empty('Feedback is asked automatically on WhatsApp after handover.') : html`<div>${empty('The client gets a rating request on WhatsApp at handover. If they told you on a call, record it:')}
+                ${can(erp, 'edit') && html`<div className="inline" style=${{gap:6,marginTop:10}}>${[5,4,3,2,1].map(r => html`<button key=${r} className="btn small" onClick=${async () => { await ui.feedback({id:o.project.id}, r); load(); }}>${'★'.repeat(r)}</button>`)}</div>`}</div>`}
+          <//>
+          <${JSec} at=${at} id="complaints" act=${o.project && html`<button className="btn primary small" onClick=${() => setModal('complaint')}>Log complaint</button>`}>
+            ${!o.project ? empty('Complaints can be logged once the project exists.') : !j.tickets.length ? empty('No complaints. The client can also raise one from their app; it shows up here.') : html`<div className="jlist">${j.tickets.map(t => html`<button key=${t.id} className="jrow" onClick=${() => { close(); ui.go('support'); }}>
+              <span className="mono" style=${{fontWeight:600,minWidth:92}}>${t.no}</span><span className="grow">${catName(t.category)}<div className="sub" style=${{whiteSpace:'normal'}}>${t.text}</div></span>
+              <span className="sub">${uname(t.assignee) || 'Unassigned'}</span><span className=${'pill ' + (T_PILL[t.status] || '')}>${T_SHORT[t.status] || t.status}</span></button>`)}</div>`}
+          <//>
+          <details className="jmore"><summary>Order details and timeline</summary>
+            <dl className="kv" style=${{marginTop:10}}>${[['Ceiling', o.form.ceiling || 'From the plan'], ['Rooms', o.form.rooms || 'All wardrobes on the plan'], ['Finishes', o.form.finishes || 'Defaults'], ['Address', o.address || '—']].map(([k, v]) => html`<div key=${k}><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>
             ${o.form.notes && html`<p className="sub" style=${{marginTop:10}}><b>Notes:</b> ${o.form.notes}</p>`}
-          </div>
-          <div className="panel"><h3>Timeline</h3>
-            <div className="inline" style=${{gap:8,marginBottom:10}}><input style=${{flex:1}} value=${note} onInput=${e => setNote(e.target.value)} onKeyDown=${e => e.key === 'Enter' && addNote()} placeholder="Add a note to this order" aria-label="Note"/><button className="btn small" onClick=${addNote} disabled=${!note.trim()}>Add</button></div>
+            <div className="inline" style=${{gap:8,margin:'12px 0 10px'}}><input style=${{flex:1}} value=${note} onInput=${e => setNote(e.target.value)} onKeyDown=${e => e.key === 'Enter' && addNote()} placeholder="Add a note to this order" aria-label="Note"/><button className="btn small" onClick=${addNote} disabled=${!note.trim()}>Add</button></div>
             <ol className="timeline">${[...o.events].reverse().map((e, i) => html`<li key=${i}><span>${e.text}${e.by ? html` <span className="sub">· ${uname(e.by)}</span>` : null}</span><time>${fmtDT(e.t)}</time></li>`)}</ol>
-          </div>
+          </details>
         </div>`}
       </div>
-    </aside></div>`;
+    </aside>
+    ${modal === 'start' && o && html`<${StartProject} o=${o} erp=${erp} close=${() => setModal(null)} done=${r => { setO(r.order); setModal(null); setAt('project'); ui.refresh(); }} toast=${toast}/>`}
+    ${modal === 'fitter' && o && html`<${AssignFitter} erp=${erp} ops=${ops} items=${erp.items.filter(i => i.projectId === o.project.id)} close=${() => { setModal(null); load(); }}/>`}
+    ${modal === 'complaint' && o && html`<${LogComplaint} project=${o.project} items=${its} close=${() => setModal(null)} done=${() => { setModal(null); load(); ui.refresh(); }} toast=${toast}/>`}
+  </div>`;
+}
+function StartProject({o, erp, close, done, toast}){
+  const pms = erp.users.filter(u => u.active !== false && ['pm','ops_head','admin'].includes(u.role));
+  const [f, setF] = useState({pm:(pms.find(u => u.role === 'pm') || pms[0] || {}).id || '', target:addDays(35), surveyDate:addDays(2), address:o.address || o.city || '', advance:false});
+  const [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const set = (k, v) => setF(x => ({...x, [k]:v}));
+  const ready = o.versions.find(v => v.status === 'ready');
+  const walls = (ready?.walls || []).length;
+  const submit = async e => { e.preventDefault(); setBusy(true); setErr('');
+    try { const r = await API.call('POST', `/orders/${encodeURIComponent(o.code)}/start-project`, f); toast(`Project ${r.code} started from ${o.code}. Survey booked for ${fmtDate(f.surveyDate)}.`); done(r); }
+    catch(e2){ setErr(e2.message); } setBusy(false); };
+  return html`<div className="modal" role="dialog" aria-modal="true" aria-label="Start project"><div className="scrim" onClick=${close}></div>
+    <form className="sheet" onSubmit=${submit}><header><h2>Start project</h2><p>${o.client} · order ${o.code}. Scope comes from proposal V${ready?.version}${walls ? ` (${walls} wall${walls === 1 ? '' : 's'})` : ''}; you can edit it later in the project.</p></header>
+      <div className="form">
+        <label>Project coordinator<select value=${f.pm} onChange=${e => set('pm', e.target.value)}>${pms.map(u => html`<option key=${u.id} value=${u.id}>${u.name}</option>`)}</select></label>
+        <label>Site survey on<input type="date" value=${f.surveyDate} onInput=${e => set('surveyDate', e.target.value)}/></label>
+        <label>Handover target<input type="date" value=${f.target} onInput=${e => set('target', e.target.value)}/></label>
+        <label className="check" style=${{alignSelf:'end'}}><input type="checkbox" checked=${f.advance} onChange=${() => set('advance', !f.advance)}/> Advance received</label>
+        <label className="full">Site address<input value=${f.address} onInput=${e => set('address', e.target.value)} placeholder="Flat, building, area, city"/></label>
+        ${err && html`<p className="full" style=${{color:'var(--red)',margin:0}}>${err}</p>`}
+        <div className="form-foot"><button type="button" className="btn ghost" onClick=${close}>Cancel</button><button type="submit" className="btn primary" disabled=${busy || !f.pm || f.address.trim().length < 2}>${busy ? 'Starting…' : 'Start project'}</button></div>
+      </div></form></div>`;
+}
+function AssignFitter({erp, ops, items, close}){
+  const open = items.filter(i => !i.installDone && PIDX(i.stage) <= PIDX('install'));
+  const [sel, setSel] = useState(open.filter(i => !i.installer).map(i => i.id));
+  const [inst, setInst] = useState(INSTALLERS[0]?.id || ''), [date, setDate] = useState(open.find(i => i.target)?.target || addDays(7)), [busy, setBusy] = useState(false);
+  const load = u => erp.items.filter(i => i.installer === u.id && !i.installDone).length;
+  const submit = async e => { e.preventDefault(); if (!sel.length || !inst) return; setBusy(true); await ops.assign(sel, inst, date); setBusy(false); close(); };
+  return html`<div className="modal" role="dialog" aria-modal="true" aria-label="Assign fitter"><div className="scrim" onClick=${close}></div>
+    <form className="sheet" onSubmit=${submit}><header><h2>Assign fitter</h2><p>The fitter gets a WhatsApp message and the job in their app, with drawings, packing list and the customer's address.</p></header>
+      <div className="form">
+        ${!INSTALLERS.length ? html`<p className="full hint">No fitters yet. Add your installation teams under Fitters → Add team.</p>` : html`
+        <label className="full">Fitter<select value=${inst} onChange=${e => setInst(e.target.value)}>${INSTALLERS.map(u => html`<option key=${u.id} value=${u.id}>${u.name} · ${load(u)} open job${load(u) === 1 ? '' : 's'}</option>`)}</select></label>
+        <label>Fitting date<input type="date" value=${date} onInput=${e => setDate(e.target.value)}/></label><span></span>
+        <div className="full"><b style=${{fontWeight:600,fontSize:13}}>Items</b>
+          ${!open.length ? html`<p className="hint">Every item is already fitted.</p>` : open.map(i => html`<label key=${i.id} className="check" style=${{display:'flex',padding:'7px 0',borderBottom:'1px solid var(--line)',textTransform:'none',letterSpacing:0,fontSize:13.5,fontWeight:400,color:'var(--ink)',gap:10,alignItems:'center'}}><input type="checkbox" checked=${sel.includes(i.id)} onChange=${() => setSel(s => s.includes(i.id) ? s.filter(x => x !== i.id) : [...s, i.id])}/><span className="mono" style=${{fontWeight:600,minWidth:96}}>${i.code}</span><span style=${{flex:1}}>${i.roomName}, wall ${i.wall}</span><span className="sub">${i.installer ? 'now ' + uname(i.installer) : 'unassigned'}</span></label>`)}</div>`}
+        <div className="form-foot"><button type="button" className="btn ghost" onClick=${close}>Cancel</button><button type="submit" className="btn primary" disabled=${busy || !sel.length || !inst}>${busy ? 'Assigning…' : `Assign ${sel.length || ''} item${sel.length === 1 ? '' : 's'}`}</button></div>
+      </div></form></div>`;
+}
+function LogComplaint({project, items, close, done, toast}){
+  const [f, setF] = useState({category:'installation', priority:'normal', itemId:'', text:''}), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const set = (k, v) => setF(x => ({...x, [k]:v}));
+  const submit = async e => { e.preventDefault(); setBusy(true); setErr('');
+    try { const r = await API.call('POST', `/projects/${project.id}/service`, {category:f.category, priority:f.priority, itemId:f.itemId || null, text:f.text}); toast(`Complaint ${r.ticketNo || ''} logged. The client gets the number and a happy code on WhatsApp.`); done(); }
+    catch(e2){ setErr(e2.message); } setBusy(false); };
+  return html`<div className="modal" role="dialog" aria-modal="true" aria-label="Log complaint"><div className="scrim" onClick=${close}></div>
+    <form className="sheet" onSubmit=${submit}><header><h2>Log complaint</h2><p>${project.code}. It goes to the support desk with a due time, and the client is kept informed.</p></header>
+      <div className="form">
+        <label>Problem<select value=${f.category} onChange=${e => set('category', e.target.value)}>${TICKET_CATS.map(([id, n]) => html`<option key=${id} value=${id}>${n}</option>`)}</select></label>
+        <label>Priority<select value=${f.priority} onChange=${e => set('priority', e.target.value)}><option value="urgent">Urgent (24 h)</option><option value="normal">Normal (48 h)</option><option value="low">Low (4 days)</option></select></label>
+        <label className="full">Which item (optional)<select value=${f.itemId} onChange=${e => set('itemId', e.target.value)}><option value="">Whole order</option>${items.map(i => html`<option key=${i.id} value=${i.id}>${i.code} · ${i.room}, wall ${i.wall}</option>`)}</select></label>
+        <label className="full">What is wrong<textarea rows="3" style=${{font:'inherit',padding:10}} value=${f.text} onInput=${e => set('text', e.target.value)} placeholder="e.g. Shutter 2 on wall A is not closing, hinge loose"></textarea></label>
+        ${err && html`<p className="full" style=${{color:'var(--red)',margin:0}}>${err}</p>`}
+        <div className="form-foot"><button type="button" className="btn ghost" onClick=${close}>Cancel</button><button type="submit" className="btn primary" disabled=${busy || f.text.trim().length < 3}>${busy ? 'Logging…' : 'Log complaint'}</button></div>
+      </div></form></div>`;
 }
 function ExtraBtn({v, what, label, generate}){
   const st = (v.extras || {})[what] || '';
@@ -3821,7 +4072,7 @@ function QuoteTab({lead, call}){
     </div>`}
   </div>`;
 }
-function Drawer({lead, leads, tab, setTab, close, move, send, follow, setOwner, extra, call, money}){
+function Drawer({lead, leads, tab, setTab, close, move, send, follow, setOwner, extra, call, money, newOrder}){
   useEffect(() => { const k = e => e.key === 'Escape' && close(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
   const idx = OPEN.indexOf(lead.stage);
   const [copied, setCopied] = useState(false);
@@ -3838,7 +4089,7 @@ function Drawer({lead, leads, tab, setTab, close, move, send, follow, setOwner, 
           </div>
           <div className="d-actions"><button className="icon-btn" onClick=${close} aria-label="Close"><${Icon} n="x"/></button></div>
         </div>
-        <div style=${{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>${lead.orderCode && html`<button className="pill acc mono" style=${{cursor:'pointer'}} onClick=${() => { location.hash = 'orders/' + lead.orderCode; }} title="Open the order">${lead.orderCode}</button>`}<${SourceTag} lead=${lead} leads=${leads} full=${true}/><span className="val">${lakh(lead.value)}</span>${!['won','lost'].includes(lead.stage) && html`<${Due} fu=${lead.fu}/>`}</div>
+        <div style=${{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>${lead.orderCode && html`<button className="pill acc mono" style=${{cursor:'pointer'}} onClick=${() => { location.hash = 'orders/' + lead.orderCode; }} title="Open the order">${lead.orderCode}</button>`}<${SourceTag} lead=${lead} leads=${leads} full=${true}/><span className="val">${lakh(lead.value)}</span>${!['won','lost'].includes(lead.stage) && html`<${Due} fu=${lead.fu}/>`}${!lead.orderCode && lead.stage !== 'lost' && newOrder && html`<button className="btn small" style=${{marginLeft:'auto'}} onClick=${newOrder}><${Icon} n="doc" s=${14}/>Proposal from floor plan</button>`}</div>
         <div className="stepper" role="group" aria-label="Stage">
           ${STAGES.map(s => { const i = OPEN.indexOf(s.id); const done = idx >= 0 && i >= 0 && i < idx;
             return html`<button key=${s.id} className=${'step ' + s.type + (s.id === lead.stage ? ' cur' : done ? ' done' : '')} onClick=${() => move(lead.id, s.id)} aria-pressed=${s.id === lead.stage}>${s.name}</button>`; })}

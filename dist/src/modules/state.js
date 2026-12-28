@@ -24,7 +24,7 @@ async function loadProjects(q, ids, opts) {
         return [];
     // one round trip: the projects and all their children are read at the same time ($1 null = every project)
     const pids = ids;
-    const [projects, pays, acts, surveys, rooms, walls, obs, ritems, pdocs, rcpts, invs, cos, svc, pquotes, scopeRows] = await Promise.all([
+    const [projects, pays, acts, surveys, rooms, walls, obs, ritems, pdocs, rcpts, invs, cos, svc, pquotes, scopeRows, orderRows] = await Promise.all([
         many(q, 'select p.*, c.name customer, c.phone from projects p join customers c on c.id = p.customer_id where p.id = any(coalesce($1::text[], array(select id from projects))) order by p.created_at desc', [pids]),
         many(q, 'select * from payment_milestones where project_id = any(coalesce($1::text[], array(select id from projects))) order by sort, id', [pids]),
         many(q, 'select project_id, text, created_at from project_activity where project_id = any(coalesce($1::text[], array(select id from projects))) order by created_at, id', [pids]),
@@ -39,8 +39,12 @@ async function loadProjects(q, ids, opts) {
         many(q, 'select * from change_orders where project_id = any(coalesce($1::text[], array(select id from projects))) order by created_at, id', [pids]),
         many(q, 'select * from service_requests where project_id = any(coalesce($1::text[], array(select id from projects))) order by created_at desc, id desc', [pids]),
         opts.money && !opts.customer ? many(q, `select q.id, q.rev, q.total, q.status, q.created_at, p.id project_id from quotes q join projects p on p.lead_id = q.lead_id where p.id = any(coalesce($1::text[], array(select id from projects))) order by q.rev`, [pids]) : [],
-        many(q, `select * from project_scope where project_id = any(coalesce($1::text[], array(select id from projects))) and status = 'active' order by sort, id`, [pids])
+        many(q, `select * from project_scope where project_id = any(coalesce($1::text[], array(select id from projects))) and status = 'active' order by sort, id`, [pids]),
+        opts.customer ? [] : many(q, `select o.project_id, o.code, v.version, v.pdf_ref, v.dxf_ref from orders o
+        left join lateral (select version, pdf_ref, dxf_ref from order_versions where order_id = o.id and status = 'ready' order by version desc limit 1) v on true
+        where o.project_id = any(coalesce($1::text[], array(select id from projects)))`, [pids])
     ]);
+    const ordBy = new Map(orderRows.map(r => [r.project_id, r]));
     if (!projects.length)
         return [];
     const scBy = group(scopeRows, 'project_id');
@@ -50,6 +54,7 @@ async function loadProjects(q, ids, opts) {
     return projects.map(p => {
         const s = survBy.get(p.id) || {};
         return {
+            order: ordBy.get(p.id) ? (o => ({ code: o.code, version: o.version || null, proposal: o.pdf_ref ? signedFileUrl(o.pdf_ref, 3600 * 24, `${o.code} proposal V${o.version}.pdf`) : null, dxf: o.dxf_ref ? signedFileUrl(o.dxf_ref, 3600 * 24, `${o.code} V${o.version}.dxf`) : null }))(ordBy.get(p.id)) : null,
             id: p.id, code: p.code, orderCode: p.order_code || null, leadId: p.lead_id, customer: p.customer, phone: prettyPhone(p.phone), address: p.address, pm: p.pm_id,
             value: opts.money ? p.value : 0, created: ms(p.created_at), target: p.target, siteReady: p.site_ready, notes: p.notes,
             feedback: p.feedback_rating ? { rating: p.feedback_rating, comment: p.feedback_comment || '', at: ms(p.feedback_at) } : null,

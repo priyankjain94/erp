@@ -11,6 +11,7 @@ import { readUpload, saveFile, signedFileUrl } from '../integrations/storage.js'
 import { notify } from '../integrations/push.js';
 import { audit, staff, userOf } from '../modules/auth.js';
 import { createLead } from '../modules/crm.js';
+import { createProject } from '../modules/ops.js';
 import { staffState } from '../modules/state.js';
 import { pushTask } from '../modules/tasks.js';
 import { designProposal } from './agent.js';
@@ -256,13 +257,16 @@ function versionOut(v, o, p) {
 /** Short list for the app state (Orders screen). */
 export async function loadOrders(q, p) {
     const rows = await many(q, `select o.id, o.code, o.client_name, o.phone, o.city, o.status, o.current_version, o.lead_id, o.project_id, o.created_by, o.created_at, o.updated_at,
-      l.stage lead_stage, pr.code project_code, v.status v_status, v.step v_step, v.version v_version, (v.quote->>'total')::numeric v_total
+      l.stage lead_stage, pr.code project_code, v.status v_status, v.step v_step, v.version v_version, (v.quote->>'total')::numeric v_total,
+      pr.feedback_rating, (select json_build_object('n', count(*), 'made', count(*) filter (where i.production_done or i.stage in ('dispatch','install','handover','closed')),
+        'delivered', count(*) filter (where i.delivered), 'fitted', count(*) filter (where i.install_done)) from items i where i.project_id = o.project_id) its,
+      (select count(*) from service_requests sr where sr.project_id = o.project_id and sr.status <> 'closed') open_tickets
     from orders o left join leads l on l.id = o.lead_id left join projects pr on pr.id = o.project_id
     left join lateral (select status, step, version, quote from order_versions where order_id = o.id order by version desc limit 1) v on true
     ${seeAll(p) ? '' : 'where o.created_by = $1 or l.owner_id = $1'} order by o.created_at desc limit 500`, seeAll(p) ? [] : [p.user.id]);
     return rows.map(r => ({ id: Number(r.id), code: r.code, client: r.client_name, phone: r.phone ? prettyPhone(r.phone) : '', city: r.city, status: r.status, version: r.current_version,
         latest: r.v_version ? { version: r.v_version, status: r.v_status, step: r.v_step } : null, total: p.perms.has('money') && r.v_total !== null ? Number(r.v_total) : null,
-        leadId: r.lead_id, leadStage: r.lead_stage, projectId: r.project_id, projectCode: r.project_code, by: r.created_by, at: ms(r.created_at), updated: ms(r.updated_at) }));
+        leadId: r.lead_id, leadStage: r.lead_stage, projectId: r.project_id, projectCode: r.project_code, items: r.its || null, openTickets: Number(r.open_tickets || 0), rating: r.feedback_rating || null, by: r.created_by, at: ms(r.created_at), updated: ms(r.updated_at) }));
 }
 async function orderFor(q, p, code) {
     const o = await one(q, `select o.*, l.owner_id lead_owner from orders o left join leads l on l.id = o.lead_id where o.code = $1 or o.id::text = $1`, [code]);
@@ -278,13 +282,54 @@ async function orderDetail(q, p, code) {
         many(q, 'select * from order_versions where order_id = $1 order by version desc', [o.id]),
         many(q, 'select text, by_id, created_at from order_events where order_id = $1 order by id', [o.id]),
         o.lead_id ? one(q, 'select id, name, stage, owner_id, value from leads where id = $1', [o.lead_id]) : null,
-        o.project_id ? one(q, 'select id, code, target from projects where id = $1', [o.project_id]) : null
+        o.project_id ? one(q, `select p.id, p.code, p.target, p.address, p.pm_id, p.site_ready, p.feedback_rating, p.feedback_comment, p.feedback_at, s.status survey_status, s.scheduled_at survey_at
+                           from projects p left join surveys s on s.project_id = p.id where p.id = $1`, [o.project_id]) : null
     ]);
+    const journey = project ? await projectJourney(q, project.id) : null;
     return { id: Number(o.id), code: o.code, client: o.client_name, phone: o.phone ? prettyPhone(o.phone) : '', city: o.city, address: o.address, form: o.form, status: o.status,
         plan: { url: FILE(o.plan_ref, `${o.code} floor plan${path.extname(o.plan_name || '') || ''}`), name: o.plan_name }, by: o.created_by, at: ms(o.created_at),
-        lead: lead ? { id: lead.id, name: lead.name, stage: lead.stage, owner: lead.owner_id } : null, project: project ? { id: project.id, code: project.code, target: project.target } : null,
+        lead: lead ? { id: lead.id, name: lead.name, stage: lead.stage, owner: lead.owner_id, value: p.perms.has('money') ? Number(lead.value || 0) : null } : null,
+        project: project ? { id: project.id, code: project.code, target: project.target, address: project.address, pm: project.pm_id, siteReady: project.site_ready, survey: { status: project.survey_status, at: ms(project.survey_at) },
+            feedback: project.feedback_rating ? { rating: project.feedback_rating, comment: project.feedback_comment || '', at: ms(project.feedback_at) } : null } : null,
+        journey,
         versions: vs.map(v => versionOut(v, o, p)), events: evs.map(e => ({ t: ms(e.created_at), text: e.text, by: e.by_id })),
         engine: { state: engine.state, key: !!config.ANTHROPIC_API_KEY, note: engine.note || null } };
+}
+/** Everything after "won" for the job file: items through production, packing, dispatch, fitting; open tasks; complaints. */
+async function projectJourney(q, pid) {
+    const [items, tasks, tickets] = await Promise.all([
+        many(q, `select i.id, i.code, i.room_name, i.type, i.wall, i.stage, i.target, i.installer_id, i.production_steps, i.production_done, i.prod_pi_no, i.prod_pi, i.hw_received, i.po,
+        i.dispatch_vehicle, i.dispatch_date, i.delivered, i.install_done, i.signed_off, i.installed_at,
+        (select count(*) from item_boxes b where b.item_id = i.id) boxes, (select count(*) from item_boxes b where b.item_id = i.id and b.got) boxes_got,
+        (select count(*) from snags s where s.item_id = i.id and s.status <> 'fixed') snags,
+        (select json_build_object('rev', 'R' || (count(*) over () - 1), 'url', d.url, 'approved', d.approved_at is not null) from documents d where d.item_id = i.id and d.kind = 'drawing' order by d.id desc limit 1) drawing
+      from items i where i.project_id = $1 order by i.room_code, i.code`, [pid]),
+        many(q, `select id, title, assignee_id, deadline, status from tasks where project_id = $1 and status not in ('done','missed') order by deadline, id limit 30`, [pid]),
+        many(q, `select id, ticket_no, category, priority, status, text, created_at, closed_at, rating, assignee_id from service_requests where project_id = $1 order by id desc`, [pid])
+    ]);
+    const today = todayStr();
+    return {
+        items: items.map(i => ({ id: i.id, code: i.code, room: i.room_name, type: i.type, wall: i.wall, stage: i.stage, target: i.target, installer: i.installer_id,
+            steps: Object.keys(i.production_steps || {}).length, productionDone: !!i.production_done, pi: i.prod_pi_no || (i.prod_pi ? 'yes' : ''), hwReceived: !!i.hw_received,
+            boxes: Number(i.boxes), boxesGot: Number(i.boxes_got), dispatch: i.dispatch_vehicle || i.dispatch_date ? { vehicle: i.dispatch_vehicle || '', date: i.dispatch_date } : null, delivered: !!i.delivered,
+            installDone: !!i.install_done, signedOff: !!i.signed_off, installedAt: ms(i.installed_at), snags: Number(i.snags),
+            drawing: i.drawing ? { url: signedFileUrl(i.drawing.url), approved: i.drawing.approved } : null })),
+        tasks: { open: tasks.length, overdue: tasks.filter(t => t.deadline < today).length, list: tasks.slice(0, 8).map(t => ({ id: t.id, title: t.title, assignee: t.assignee_id, deadline: t.deadline, status: t.status })) },
+        tickets: tickets.map(t => ({ id: t.id, no: t.ticket_no, category: t.category, priority: t.priority, status: t.status, text: t.text, at: ms(t.created_at), closedAt: ms(t.closed_at), rating: t.rating, assignee: t.assignee_id }))
+    };
+}
+/** The proposal's walls → the project's scope of work (one wardrobe per wall), so production starts from the design. */
+export function scopeFromJob(job, quote) {
+    const lines = [];
+    const priceOf = (room, wall) => (quote?.lines || []).filter((l) => l.room === room && String(l.item).endsWith('wall ' + wall)).reduce((s, l) => s + l.qty * l.rate, 0);
+    for (const r of job?.rooms || [])
+        for (const run of r.runs || []) {
+            const room = String(r.name || r.short || 'Room').slice(0, 60);
+            const cabs = (run.cabs || []).map((c) => c.m === 'LC' ? `L ${c.w}` : `${c.m}/${c.w}${c.glass ? 'G' : ''}`).join(' ');
+            lines.push({ room: room.length >= 2 ? room : room + ' room', type: 'WR', desc: `Wall ${run.name}: ${cabs}`.slice(0, 200), size: `${run.wall} x ${r.body || 2743}${(r.lofts || [])[0] ? ' + ' + r.lofts[0] : ''}`.slice(0, 80),
+                value: Math.round(priceOf(r.short || r.name, run.name)), source: 'quote' });
+        }
+    return lines.slice(0, 40);
 }
 /* ---------- routes ---------- */
 const FormZ = z.object({
@@ -397,6 +442,44 @@ export function orderRoutes(r) {
         const b = parse(z.object({ text: z.string().trim().min(1).max(1000) }), ctx.body);
         await tx(async (q) => { const o = await orderFor(q, p, ctx.params.code); await ev(q, o.id, `Note · ${b.text}`, p.user.id); });
         return { ok: true, order: await orderDetail(db, p, ctx.params.code) };
+    });
+    /* won: start the project from the order, scope taken from the latest ready proposal */
+    r.post('/api/v1/orders/:code/start-project', staff(), async (ctx) => {
+        const p = userOf(ctx);
+        if (!p.perms.has('edit') && !p.perms.has('crm') && !p.perms.has('assign'))
+            throw forbidden();
+        const b = parse(z.object({ pm: z.string().min(1, 'Choose the project coordinator.'), target: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), surveyDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+            advance: z.boolean().default(false), address: z.string().trim().min(2, 'Enter the site address.').max(300) }), ctx.body);
+        const out = await tx(async (q) => {
+            const o = await orderFor(q, p, ctx.params.code);
+            await q.query('select id from orders where id = $1 for update', [o.id]);
+            if (o.project_id)
+                throw bad('This order already has a project.');
+            if (!o.lead_id)
+                throw bad('This order has no lead (no mobile number). Add the client as a lead first.');
+            const v = await one(q, `select job, quote from order_versions where order_id = $1 and status = 'ready' and job is not null order by version desc limit 1`, [o.id]);
+            if (!v)
+                throw bad('There is no finished proposal yet.');
+            const scope = scopeFromJob(v.job, v.quote);
+            if (!scope.length)
+                throw bad('The proposal has no walls to make.');
+            const l = (await one(q, 'select * from leads where id = $1 for update', [o.lead_id]));
+            if (await one(q, 'select 1 from projects where lead_id = $1', [l.id]))
+                throw bad('This lead already has a project.');
+            const value = Number(v.quote?.total || l.value || 0);
+            if (l.stage !== 'won') {
+                await q.query(`update leads set stage = 'won', stage_changed_at = now(), value = $2 where id = $1`, [l.id, value]);
+                await q.query(`insert into lead_timeline(lead_id, text, auto) values ($1, $2, true)`, [l.id, `Won from order ${o.code} by ${p.user.name}`]);
+            }
+            const pr = await createProject(q, p, { leadId: l.id, customer: o.client_name, phone: l.phone, address: b.address, value, pm: b.pm, target: b.target, surveyDate: b.surveyDate, advance: b.advance, scope });
+            await q.query(`update quotes set project_id = $2 where lead_id = $1 and project_id is null`, [l.id, pr.id]);
+            if (o.address !== b.address)
+                await q.query('update orders set address = $2 where id = $1', [o.id, b.address]);
+            await linkProjectToOrder(q, l.id, pr.id, p.user.id);
+            await q.query(`insert into lead_timeline(lead_id, text, auto) values ($1, $2, true)`, [l.id, `Project ${pr.code} started from order ${o.code}`]);
+            return pr;
+        });
+        return { ok: true, ...out, order: await orderDetail(db, p, ctx.params.code), state: await staffState(p) };
     });
     /* a link to the proposal PDF for the client (WhatsApp, email), valid 30 days */
     r.post('/api/v1/orders/:code/versions/:v/share', staff(), async (ctx) => {
