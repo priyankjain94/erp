@@ -3661,7 +3661,7 @@ function Orders({erp, ui, openOrder}){
     </div>
     <div className="chips" style=${{marginBottom:14}} role="group" aria-label="Status">
       <button className="chip" aria-pressed=${st === 'all'} onClick=${() => setSt('all')}>All <span className="n">${(erp.orders || []).length}</span></button>
-      ${Object.entries(ORDER_STATUS).map(([k, [label]]) => html`<button key=${k} className="chip" aria-pressed=${st === k} onClick=${() => setSt(st === k ? 'all' : k)}>${label} <span className="n">${n(k)}</span></button>`)}
+      ${Object.entries(ORDER_STATUS).filter(([k]) => k !== 'needs_key' || n(k) > 0).map(([k, [label]]) => html`<button key=${k} className="chip" aria-pressed=${st === k} onClick=${() => setSt(st === k ? 'all' : k)}>${label} <span className="n">${n(k)}</span></button>`)}
     </div>
     ${can(erp, 'admin') && html`<${ProposalRates} refresh=${ui.refresh}/>`}
     ${!list.length ? html`<div className="panel" style=${{maxWidth:620}}><h3>${(erp.orders || []).length ? 'No order matches' : 'No orders yet'}</h3><p className="hint" style=${{marginBottom:0}}>Press <b>New order</b>, upload the client's floor plan and fill the short form. The order gets its code at once; the wardrobe proposal with elevations, the DXF and the quotation follow in a few minutes. Everything for that client then runs from the order.</p></div>` :
@@ -3925,7 +3925,7 @@ const cleanCab = c => ({m:c.m, w:Number(c.w) || 0, ...(c.glass ? {glass:true} : 
 const picked = r => r.walls.some(w => w.cabs && w.cabs.length);
 function WallMarker({code, client, close, done, toast}){
   const [plan, setPlan] = useState(null), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
-  const [pg, setPg] = useState(1), [scale, setScale] = useState(0), [rooms, setRooms] = useState([]), [ceiling, setCeiling] = useState('2700'), [ceilOther, setCeilOther] = useState('');
+  const [pg, setPg] = useState(1), [scale, setScale] = useState(0), [rooms, setRooms] = useState([]), [ceiling, setCeiling] = useState('2700'), [ceilOther, setCeilOther] = useState(''), [bodyH, setBodyH] = useState('');   // bodyH '' = the wardrobe height follows the ceiling
   const [mode, setMode] = useState(null);   // {kind:'wall'|'mask', room, pts:[]}
   const [step, setStep] = useState('walls'), [lay, setLay] = useState(null), [layErr, setLayErr] = useState(''), [layBusy, setLayBusy] = useState(false);
   const [ar, setAr] = useState(0), [sel, setSel] = useState(null), [picker, setPicker] = useState(false), [areaW, setAreaW] = useState(900);   // Cabinets step: the room shown, the cabinet chosen {w, c}
@@ -3933,7 +3933,7 @@ function WallMarker({code, client, close, done, toast}){
   const box = useRef(null), lenRefs = useRef({}), seq = useRef(0), refit = useRef(null), area = useRef(null);
   useEffect(() => { API.call('GET', `/orders/${encodeURIComponent(code)}/plan`).then(r => { setPlan(r);
       const m = String(r.ceiling || '').match(/(\d{4})/); if (m) { if (CEILINGS.some(c => c[0] === m[1])) setCeiling(m[1]); else { setCeiling('other'); setCeilOther(m[1]); } }
-      if (r.marks) { setRooms(r.marks.rooms.map(x => ({...x, masks:x.masks || [], corners:x.corners || [], keepTrays:Number.isInteger(x.trays), walls:x.walls.map(w => ({...w, length:String(w.length)}))}))); const c = String(r.marks.ceiling); if (CEILINGS.some(k => k[0] === c)) setCeiling(c); else { setCeiling('other'); setCeilOther(c); } }
+      if (r.marks) { setRooms(r.marks.rooms.map(x => ({...x, masks:x.masks || [], corners:x.corners || [], keepTrays:Number.isInteger(x.trays), walls:x.walls.map(w => ({...w, length:String(w.length)}))}))); const c = String(r.marks.ceiling); if (CEILINGS.some(k => k[0] === c)) setCeiling(c); else { setCeiling('other'); setCeilOther(c); } if (r.marks.body) setBodyH(String(r.marks.body)); }
     }).catch(e => setErr(e.message)); }, [code]);
   const page = plan && plan.pages.find(p => p.page === pg);
   useEffect(() => { if (page && box.current && !scale) setScale(Math.min(1.4, (box.current.clientWidth - 8) / page.w)); }, [page, step]);
@@ -3963,9 +3963,12 @@ function WallMarker({code, client, close, done, toast}){
   const wallPx = w => Math.max(Math.abs(w.p2[0] - w.p1[0]), Math.abs(w.p2[1] - w.p1[1]));
   const roomScale = r => { const ws = r.walls.filter(w => Number(w.length) >= 400); if (!ws.length) return 0; const b = ws.reduce((a, w) => wallPx(w) > wallPx(a) ? w : a, ws[0]); return Number(b.length) / wallPx(b); };
   const ceil = ceiling === 'other' ? Number(ceilOther) : Number(ceiling);
+  // the wardrobe height: by itself 2100 up to a 3040 ceiling and 2743 (9 ft) above, with one loft of 300 to 900 on top; or chosen by hand
+  const loftFor = b => Math.max(0, Math.min(900, ceil - b)), autoBody = ceil >= 3043 ? 2743 : 2100, autoLoft = Math.max(300, loftFor(autoBody));
+  useEffect(() => { if (bodyH && ceil - Number(bodyH) < 300) setBodyH(''); }, [ceil]);
   const problems = [!rooms.length && 'Add a room and mark its wardrobe wall.', ...rooms.map(r => !r.walls.length ? `${r.name}: mark a wall.` : r.walls.some(w => !(Number(w.length) >= 400)) ? `${r.name}: type each wall's length in mm.` : r.name.trim().length < 2 ? 'Name every room.' : null), !(ceil >= 2400 && ceil <= 4000) && 'Enter the ceiling height (2400 to 4000 mm).'].filter(Boolean);
   const traysIn = r => r.walls.reduce((s, w) => s + (w.cabs || []).reduce((t, c) => t + (isCornerUnit(c.m) ? 0 : ((modOf(lib, c.m) || {}).trays || 0)), 0), 0);
-  const marksOf = rs => ({ceiling:ceil, rooms:rs.map(r => ({name:r.name.trim(), page:r.page, finish:r.finish, style:r.style, masks:r.masks, corners:r.corners || [], ...(r.keepTrays && picked(r) && lib ? {trays:traysIn(r)} : {}),
+  const marksOf = rs => ({ceiling:ceil, ...(bodyH ? {body:Number(bodyH)} : {}), rooms:rs.map(r => ({name:r.name.trim(), page:r.page, finish:r.finish, style:r.style, masks:r.masks, corners:r.corners || [], ...(r.keepTrays && picked(r) && lib ? {trays:traysIn(r)} : {}),
     walls:r.walls.map(w => ({p1:w.p1, p2:w.p2, inside:w.inside, length:Number(w.length), open1:!!w.open1, open2:!!w.open2, ...(w.cabs && w.cabs.length ? {cabs:w.cabs.map(cleanCab)} : {})}))}))});
   // what the house rules make of the marks: corners found, cabinets per wall, anything that breaks a rule. Asked again a moment after every change.
   const sig = plan && !problems.length ? JSON.stringify(marksOf(rooms)) : '';
@@ -4060,6 +4063,9 @@ function WallMarker({code, client, close, done, toast}){
         <p className="hint" style=${{margin:'0 0 12px'}}>For each wardrobe wall: click its two ends, click inside the room, then type the wall's length. Where two walls meet, a corner unit goes in by itself. The cabinets, drawings and quotation are worked out from that by the house rules. No AI is used.</p>
         <label className="mk-f">Ceiling height<select value=${ceiling} onChange=${e => setCeiling(e.target.value)}>${CEILINGS.map(([v, n]) => html`<option key=${v} value=${v}>${n}</option>`)}<option value="other">Other (mm)…</option></select></label>
         ${ceiling === 'other' && html`<label className="mk-f">Ceiling in mm<input inputMode="numeric" value=${ceilOther} onInput=${e => setCeilOther(e.target.value.replace(/\D/g, ''))} placeholder="e.g. 3300"/></label>`}
+        ${ceil >= 2400 && ceil <= 4000 ? html`<label className="mk-f">Wardrobe height<select value=${bodyH} onChange=${e => setBodyH(e.target.value)}>
+          <option value="">By the ceiling: ${autoBody} + ${autoLoft} loft</option>
+          ${[2100, 2400, 2743].map(b => html`<option key=${b} value=${b} disabled=${ceil - b < 300}>${b}${b === 2743 ? ' (9 ft)' : ''}${ceil - b < 300 ? ': the ceiling is too low' : ` + ${loftFor(b)} loft${ceil - b > 900 ? `, ${ceil - b - 900} open above` : ''}`}</option>`)}</select></label>` : null}
         ${rooms.map((r, i) => { const sc2 = roomScale(r), L = fresh && lay.rooms[i] && lay.rooms[i].walls.length === r.walls.length ? lay.rooms[i] : null; return html`<div key=${i} className="mk-room">
           <div className="inline" style=${{gap:6}}><input value=${r.name} onInput=${e => upRoom(i, x => ({...x, name:e.target.value}))} list="mk-rooms" aria-label="Room name" style=${{flex:1,fontWeight:600}}/><button className="icon-btn" onClick=${() => { setRooms(rs => rs.filter((_, k) => k !== i)); setMode(null); setAr(0); }} aria-label=${'Remove ' + r.name} title="Remove room"><${Icon} n="x" s=${14}/></button></div>
           <div className="mk-2"><label className="mk-f">Finish<select value=${r.finish} onChange=${e => upRoom(i, x => ({...x, finish:e.target.value}))}>${(plan?.finishes || []).map(f => html`<option key=${f} value=${f}>${f[0].toUpperCase() + f.slice(1)}</option>`)}</select></label>

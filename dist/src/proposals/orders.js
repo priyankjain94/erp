@@ -415,6 +415,7 @@ const CabZ = z.object({ m: z.union([z.number().int().min(1).max(62), z.enum(['LC
 const WallNo = z.number().int().min(0).max(3);
 const MarksZ = z.object({
     ceiling: z.coerce.number().min(2400, 'Ceiling height must be at least 2400 mm.').max(4000),
+    body: z.coerce.number().int().optional(),
     rooms: z.array(z.object({
         name: z.string().trim().min(2, 'Name every room.').max(40), page: z.number().int().min(1).max(12), finish: z.enum(FINISHES).default('walnut'), style: z.enum(['balanced', 'hanging', 'storage']).default('balanced'),
         walls: z.array(z.object({ p1: Pt, p2: Pt, inside: Pt, length: z.coerce.number().min(400, 'A wall must be at least 400 mm.').max(9000), open1: z.boolean().default(false), open2: z.boolean().default(false),

@@ -40,9 +40,18 @@ const LC_W = [1100, 1050, 1150]; // L corner unit: a door of (width - 600) on ea
 const BLIND = [[1150, 500], [1100, 450], [1200, 550], [1100, 500], [1150, 550], [1050, 450], [1200, 500], [1050, 400], [1000, 400]];
 const DEPTH = 600, TRAYS = 4, FALLBACK = 100000; // FALLBACK: the cost that keeps a blind corner behind every L corner when nobody chose
 /* ---- heights ---- */
-export function heights(ceiling) {
+export const BODIES = [2100, 2400, 2743];
+export function heights(ceiling, body) {
     if (!(ceiling >= 2400 && ceiling <= 4000))
         throw new Error('Ceiling height must be between 2400 and 4000 mm.');
+    if (body) { // chosen by hand: one loft of 300 to 900 on top
+        if (!BODIES.includes(body))
+            throw new Error('The wardrobe height can be 2100, 2400 or 2743 mm.');
+        const loft = ceiling - body;
+        if (loft < 300)
+            throw new Error(`A ${body} mm wardrobe needs a ceiling of at least ${body + 300} mm, because the loft on top is 300 to 900 mm.`);
+        return { body, lofts: [Math.min(900, loft)], note: loft > 900 ? `Ceiling ${ceiling}: ${body} wardrobe + 900 loft, ${loft - 900} left open above.` : '' };
+    }
     if (ceiling >= 3043) {
         const loft = Math.min(900, ceiling - 2743);
         return { body: 2743, lofts: [loft], note: ceiling - 2743 > 900 ? `Ceiling ${ceiling}: 2743 wardrobe + 900 loft, ${ceiling - 3643} left open above.` : '' };
@@ -279,7 +288,7 @@ export function designFromMarks(marks, head, opt = {}) {
     if (!marks.rooms?.length)
         throw new Error('Mark at least one wall.');
     library();
-    const h = heights(Math.round(marks.ceiling));
+    const h = heights(Math.round(marks.ceiling), marks.body ? Math.round(marks.body) : undefined);
     const notes = h.note ? [h.note] : [];
     const rooms = [], table = [], layout = [], problems = [];
     for (const r of marks.rooms) {
