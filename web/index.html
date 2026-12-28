@@ -138,6 +138,9 @@ td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
 tr:last-child td{border-bottom:0}
 tbody tr.click{cursor:pointer}
 tbody tr.click:hover td{background:var(--warm)}
+table.tbl-s{min-width:0}table.tbl-s td,table.tbl-s th{padding:8px 10px}
+.dot-live{width:7px;height:7px;background:var(--red);display:inline-block;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
 td .sub{font-size:12.5px;color:var(--muted)}
 td.r,th.r{text-align:right}
 
@@ -695,7 +698,7 @@ const ICONS = {
   bolt:'M13 3 5 14h6l-1 7 8-11h-6z', plus:'M12 5v14M5 12h14', mic:'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3', camera:'M4 7h4l2-3h4l2 3h4v13H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', search:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4', x:'M6 6l12 12M18 6 6 18',
   phone:'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z', cal:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   list:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', send:'M4 12 20 4l-6 16-3-7z', check:'M5 12l5 5 9-10', clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
-  lock:'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3'};
+  lock:'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3', doc:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7'};
 const Icon = ({n, s=18}) => html`<svg width=${s} height=${s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" strokeLinejoin="miter" aria-hidden="true"><path d=${ICONS[n]}/></svg>`;
 const Mark = ({cls}) => html`<img src="/logo.svg" className=${cls || ''} alt="Make My Space" width="80" height="82"/>`;
 
@@ -1214,7 +1217,7 @@ const DEFAULT_ROLES = {
   guest:P([])};
 const VIEW_PERM = {dashboard:'crm', pipeline:'crm', inbox:'crm', partners:'crm', automations:'crm', ops:'ops', projects:'projects', tasks:null, support:'support', survey:'survey', install:'install', team:'team', installers:'assign', users:'admin', customer:'tasksAll'};
 const can = (erp, perm) => !perm || !!(erp.roles && erp.roles[userById[erp.me]?.role]?.[perm]);
-const canView = (erp, view) => can(erp, VIEW_PERM[view]);
+const canView = (erp, view) => view === 'orders' ? canOrder(erp) : can(erp, VIEW_PERM[view]);
 
 /* keep the shared user lists in step with the user table */
 function syncTeam(users){
@@ -2333,7 +2336,7 @@ function ProjectDrawer({p, erp, ui, ops, leads, close, tab, setTab, item, closeI
     <div className="scrim" onClick=${close}></div>
     <div className="ws" role="dialog" aria-modal="true" aria-label=${p.customer}>
       <div className="d-head">
-        <div className="d-title"><div style=${{minWidth:0}}><span className="mono" style=${{fontSize:12,color:'var(--muted)'}}>${p.code}${lead ? ' · from CRM lead' : ''}</span><h2>${p.customer}</h2><div className="phone">${p.phone} · ${p.address}</div></div>
+        <div className="d-title"><div style=${{minWidth:0}}><span className="mono" style=${{fontSize:12,color:'var(--muted)'}}>${p.code}${p.orderCode ? html` · <a href=${'#orders/' + p.orderCode} style=${{color:'var(--red)'}}>order ${p.orderCode}</a>` : ''}${lead ? ' · from CRM lead' : ''}</span><h2>${p.customer}</h2><div className="phone">${p.phone} · ${p.address}</div></div>
           <div className="d-actions">${lead && html`<button className="btn small" onClick=${() => ui.openLead(lead.id)}>Open lead</button>`}<button className="icon-btn" onClick=${close} aria-label="Close"><${Icon} n="x"/></button></div></div>
         <div className="inline" style=${{fontSize:13}}><span>PM <b>${uname(p.pm)}</b></span>${p.value ? html`<span>·</span><span className="num">${inr(p.value)}</span>` : null}<span>·</span><span>Target <b>${fmtDate(p.target)}</b></span><span>·</span><span>${its.length ? `${done} of ${its.length} items installed` : 'Survey pending'}</span></div>
         <div className="ws-steps">${projSteps(p, its, projStage(p, its)).map(s => html`<button key=${s.id} className=${'pg-step ' + s.cls + (tab === 'stage:' + s.id || (tab === s.id) ? ' on' : '')} onClick=${() => { closeItem && closeItem(); setTab(s.id === 'scope' ? 'scope' : s.id === 'survey' ? 'survey' : 'stage:' + s.id); }}><span className="n">${s.name}</span><span className="b">${s.big}</span><span className="s">${s.sub}</span></button>`)}</div>
@@ -3336,6 +3339,7 @@ function InstallApp({erp, ops}){
 const VIEWS = [
   {id:'dashboard', name:'Dashboard', icon:'dash'},
   {id:'pipeline', name:'Leads', icon:'board'},
+  {id:'orders', name:'Orders', icon:'doc', title:'Orders · floor plan to proposal'},
   {id:'inbox', name:'Inbox', icon:'chat'},
   {id:'partners', name:'Partners', icon:'users'},
   {id:'automations', name:'Automations', icon:'bolt'},
@@ -3367,6 +3371,7 @@ function App(){
   const [pOpen, setPOpen] = useState(() => projFromHash()?.id || null), [pTab, setPTab] = useState(() => projFromHash()?.tab || 'progress');
   const [iOpen, setIOpen] = useState(null), [tOpen, setTOpen] = useState(null);
   const [newProj, setNewProj] = useState(false), [newTask, setNewTask] = useState(false), [taskInit, setTaskInit] = useState(null);
+  const [oOpen, setOOpen] = useState(orderFromHash), [newOrder, setNewOrder] = useState(false);
   const queued = useQueueCount();
   const erpRef = useRef(erp); erpRef.current = erp;
   const appRef = useRef(null);
@@ -3414,9 +3419,9 @@ function App(){
   if (erp.users.length) syncTeam(erp.users);
   const allowed = canView(erp, view);
   useEffect(() => { if (boot === 'ready' && !canView(erp, view)){ const v = VIEWS.find(x => canView(erp, x.id)); if (v) go(v.id); } }, [erp.me, boot]);
-  useEffect(() => { const f = () => { setView(viewFromHash()); const pr = projFromHash(); if (pr) { setPOpen(pr.id); setPTab(pr.tab); } }; window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
+  useEffect(() => { const f = () => { setView(viewFromHash()); const pr = projFromHash(); if (pr) { setPOpen(pr.id); setPTab(pr.tab); } const oc = orderFromHash(); if (oc) { setPOpen(null); setIOpen(null); setOpenId(null); setOOpen(oc); } }; window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
   // each project (and the stage open in it) has its own link, so work can be shared and resumed after a refresh
-  useEffect(() => { try { const want = pOpen ? `#projects/${encodeURIComponent(pOpen)}/${encodeURIComponent(pTab)}` : '#' + view; if (location.hash !== want) history.replaceState(null, '', want); } catch(e){} }, [pOpen, pTab, view]);
+  useEffect(() => { try { const want = pOpen ? `#projects/${encodeURIComponent(pOpen)}/${encodeURIComponent(pTab)}` : oOpen ? `#orders/${encodeURIComponent(oOpen)}` : '#' + view; if (location.hash !== want) history.replaceState(null, '', want); } catch(e){} }, [pOpen, pTab, view, oOpen]);
   const go = id => { setView(id); try { history.replaceState(null, '', '#' + id); } catch(e) { location.hash = id; } };
 
   const toast = (text, kind, action) => { const id = Math.random(); setToasts(t => [...t, {id, text, kind, action}]); setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), action ? 10000 : 4200); };
@@ -3427,7 +3432,9 @@ function App(){
     go:(id, init) => { setTaskInit(init || null); go(id); },
     openProject:(id, tab = 'progress') => { setIOpen(null); setOpenId(null); setPTab(tab); setPOpen(id); },
     openItem:id => setIOpen(id), openTask:id => setTOpen(id),
-    openLead:id => { setPOpen(null); open(id, 'details'); },
+    openLead:id => { setPOpen(null); setOOpen(null); open(id, 'details'); },
+    openOrder:code => { setPOpen(null); setOpenId(null); setOOpen(code); },
+    refresh:() => app.reload().catch(() => {}),
     feedback:(p, r) => call('POST', `/projects/${p.id}/feedback`, {rating:r, comment:''}, `Feedback ${r}/5 saved and added to the CRM lead.`)};
 
   function moveLead(id, stage, reason){
@@ -3479,11 +3486,13 @@ function App(){
         ${['dashboard','pipeline','inbox'].includes(view) && allowed && can(erp, 'crm') && html`<button className="btn" onClick=${() => setImporting(true)}><${Icon} n="folder" s=${16}/><span className="hide-sm">Import</span></button>`}
         ${['dashboard','pipeline','inbox'].includes(view) && allowed && html`<button className="btn primary" onClick=${() => setAdding(true)}><${Icon} n="plus" s=${16}/>Add lead</button>`}
         ${view === 'projects' && can(erp, 'assign') && html`<button className="btn primary" onClick=${() => setNewProj(true)}><${Icon} n="plus" s=${16}/>New project</button>`}
+        ${view === 'orders' && allowed && html`<button className="btn primary" onClick=${() => setNewOrder(true)}><${Icon} n="plus" s=${16}/>New order</button>`}
         ${(view === 'tasks' || view === 'ops') && html`<button className="btn primary" onClick=${() => setNewTask(true)}><${Icon} n="plus" s=${16}/>New task</button>`}
       </header>
       ${!allowed ? html`<${NoAccess} erp=${erp} view=${view}/>` : html`<${React.Fragment}>
       ${view === 'dashboard' && html`<${Dashboard} leads=${leads} open=${open} go=${go}/>`}
       ${view === 'pipeline' && html`<${Pipeline} leads=${leads} open=${open} move=${moveLead}/>`}
+      ${view === 'orders' && html`<${Orders} erp=${erp} ui=${ui} openOrder=${ui.openOrder}/>`}
       ${view === 'inbox' && html`<${Inbox} leads=${leads} open=${open} send=${send}/>`}
       ${view === 'partners' && html`<${Partners} leads=${leads} open=${open} call=${call} erp=${erp}/>`}
       ${view === 'automations' && html`<${Automations} autos=${autos} toggle=${toggleAuto} erp=${erp}/>`}
@@ -3512,8 +3521,184 @@ function App(){
     ${iOpen && erp.items.find(i => i.id === iOpen) && !(pOpen && erp.items.find(i => i.id === iOpen).projectId === pOpen) && html`<${ItemModal} key=${iOpen} it=${erp.items.find(i => i.id === iOpen)} erp=${erp} ops=${ops} ui=${ui} close=${() => setIOpen(null)}/>`}
     ${newProj && html`<${NewProject} leads=${leads} erp=${erp} ops=${ops} ui=${ui} close=${() => setNewProj(false)}/>`}
     ${newTask && html`<${NewTask} erp=${erp} ops=${ops} close=${() => setNewTask(false)}/>`}
+    ${newOrder && html`<${NewOrder} call=${call} close=${() => setNewOrder(false)} onMade=${code => { go('orders'); setOOpen(code); }}/>`}
+    ${oOpen && html`<${OrderDrawer} key=${oOpen} code=${oOpen} erp=${erp} ui=${ui} call=${call} toast=${toast} close=${() => setOOpen(null)}/>`}
     ${lostFor && html`<${LostDialog} lead=${leads.find(l => l.id === lostFor)} close=${() => setLostFor(null)} pick=${r => { const id = lostFor; setLostFor(null); moveLead(id, 'lost', r); }}/>`}
     <div className="toasts" role="status" aria-live="polite">${toasts.map(t => html`<div className=${'toast' + (t.kind === 'err' ? ' err' : '')} key=${t.id}><${Icon} n=${t.kind === 'err' ? 'x' : 'check'} s=${16}/><span>${t.text}</span></div>`)}</div>
+  </div>`;
+}
+
+/* ---------- Orders: floor plan → wardrobe proposal + quotation, one fixed order code for the whole job ---------- */
+const ORDER_STATUS = {designing:['Designing', ''], ready:['Ready', 'good'], failed:['Needs attention', 'crit'], needs_key:['Waiting for API key', 'warn']};
+const VSTATUS = {queued:'Waiting to start', running:'Designing', ready:'Ready', failed:'Failed', needs_key:'Waiting for the Claude API key'};
+const canOrder = erp => ['crm','projects','edit','ops','admin'].some(k => can(erp, k));
+const orderFromHash = () => { const x = location.hash.slice(1).split('/'); return x[0] === 'orders' && x[1] ? decodeURIComponent(x[1]) : null; };
+function OrderStatus({o}){
+  const [label, cls] = ORDER_STATUS[o.status] || [o.status, ''];
+  const live = o.latest && ['queued','running'].includes(o.latest.status);
+  return html`<span className=${'pill ' + cls}>${live ? html`<i className="dot-live"></i>` : null}${live ? (o.latest.step || 'Waiting to start') : label}${o.version && !live ? ' · V' + o.version : ''}</span>`;
+}
+function Orders({erp, ui, openOrder}){
+  const [q, setQ] = useState(''), [st, setSt] = useState('all');
+  const list = (erp.orders || []).filter(o => (st === 'all' || o.status === st) && (!q || (o.code + ' ' + o.client + ' ' + o.phone + ' ' + o.city).toLowerCase().includes(q.toLowerCase())));
+  const n = k => (erp.orders || []).filter(o => o.status === k).length;
+  // while a design is running the list keeps itself current
+  const liveList = (erp.orders || []).some(o => o.latest && ['queued','running'].includes(o.latest.status));
+  useEffect(() => { if (!liveList) return; const t = setInterval(() => ui.refresh(), 10000); return () => clearInterval(t); }, [liveList]);
+  return html`<section className="view">
+    <div className="toolbar">
+      <label className="search"><${Icon} n="search" s=${16}/><input placeholder="Search order code, client, phone" value=${q} onInput=${e => setQ(e.target.value)} aria-label="Search orders"/></label>
+    </div>
+    <div className="chips" style=${{marginBottom:14}} role="group" aria-label="Status">
+      <button className="chip" aria-pressed=${st === 'all'} onClick=${() => setSt('all')}>All <span className="n">${(erp.orders || []).length}</span></button>
+      ${Object.entries(ORDER_STATUS).map(([k, [label]]) => html`<button key=${k} className="chip" aria-pressed=${st === k} onClick=${() => setSt(st === k ? 'all' : k)}>${label} <span className="n">${n(k)}</span></button>`)}
+    </div>
+    ${can(erp, 'admin') && html`<${ProposalRates}/>`}
+    ${!list.length ? html`<div className="panel" style=${{maxWidth:620}}><h3>${(erp.orders || []).length ? 'No order matches' : 'No orders yet'}</h3><p className="hint" style=${{marginBottom:0}}>Press <b>New order</b>, upload the client's floor plan and fill the short form. The order gets its code at once; the wardrobe proposal with elevations, the DXF and the quotation follow in a few minutes. Everything for that client then runs from the order.</p></div>` :
+    html`<div className="table-wrap"><table>
+      <thead><tr><th>Order</th><th>Client</th><th>Status</th><th>Lead / project</th>${can(erp, 'money') ? html`<th style=${{textAlign:'right'}}>Quotation</th>` : null}<th>By</th><th>Created</th></tr></thead>
+      <tbody>${list.map(o => html`<tr key=${o.code} className="click" onClick=${() => openOrder(o.code)} tabIndex="0" onKeyDown=${e => e.key === 'Enter' && openOrder(o.code)}>
+        <td className="mono" style=${{fontWeight:600,whiteSpace:'nowrap'}}>${o.code}</td>
+        <td><b style=${{fontWeight:600}}>${o.client}</b><div className="sub">${[o.phone, o.city].filter(Boolean).join(' · ')}</div></td>
+        <td><${OrderStatus} o=${o}/></td>
+        <td className="sub">${o.projectCode ? html`<span className="mono">${o.projectCode}</span>` : o.leadStage ? (STAGES.find(s => s.id === o.leadStage)?.name || o.leadStage) : '—'}</td>
+        ${can(erp, 'money') ? html`<td className="num" style=${{textAlign:'right'}}>${o.total ? lakh(o.total) : '—'}</td>` : null}
+        <td className="sub">${uname(o.by)}</td><td className="sub" style=${{whiteSpace:'nowrap'}}>${fmtDT(o.at)}</td></tr>`)}</tbody></table></div>`}
+  </section>`;
+}
+function ProposalRates(){
+  const [r, setR] = useState(null), [open, setOpen] = useState(false), [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
+  useEffect(() => { if (open && !r) API.call('GET', '/settings/proposal-rates').then(x => setR(x.rates)).catch(e => setMsg(e.message)); }, [open]);
+  const save = async () => { setBusy(true); setMsg(''); try { const x = await API.call('PUT', '/settings/proposal-rates', r); setR(x.rates); setMsg('Saved. New quotations use these rates.'); } catch(e){ setMsg(e.message); } setBusy(false); };
+  const F = [['wardrobe','Wardrobe, ₹ per sq ft (front area)'],['loft','Loft, ₹ per sq ft'],['glass','Glass shutters, extra ₹ per sq ft'],['gstPct','GST %'],['board18','18 mm board cost, ₹ per sq ft (material sheet)'],['board8','8 mm back cost, ₹ per sq ft']];
+  return html`<div className="panel" style=${{marginBottom:14}}>
+    <div className="inline" style=${{justifyContent:'space-between'}}><h3 style=${{margin:0}}>Quotation rates</h3><button className="btn small" onClick=${() => setOpen(!open)}>${open ? 'Close' : 'Set rates'}</button></div>
+    ${open && html`<p className="hint">Each proposal's quotation is worked out from its walls: wardrobe and loft front area × these rates, plus GST. Only you can change them.</p>
+      ${r ? html`<div className="form" style=${{padding:0}}>${F.map(([k, label]) => html`<label key=${k}>${label}<input type="number" min="0" value=${r[k]} onInput=${e => setR({...r, [k]:e.target.value})}/></label>`)}
+        <div className="form-foot">${msg && html`<span className="sub">${msg}</span>`}<button className="btn primary" disabled=${busy} onClick=${save}>${busy ? 'Saving…' : 'Save rates'}</button></div></div>` : html`<p className="sub">${msg || 'Loading…'}</p>`}`}
+  </div>`;
+}
+function NewOrder({close, call, onMade}){
+  const [f, setF] = useState({client:'', phone:'', city:'Raipur', address:'', source:'walkin', ceiling:'', ceilingOther:'', rooms:'', finishes:'', notes:''});
+  const [plan, setPlan] = useState(null), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const set = (k, v) => setF(x => ({...x, [k]:v}));
+  const pick = async file => { setErr(''); setBusy(true); try { const sl = await uploadFile(file, {what:'the floor plan as a PDF, JPG or PNG'}); setPlan({ref:sl.ref, name:file.name}); } catch(e){ setErr(e.message); } setBusy(false); };
+  const ok = plan && f.client.trim().length >= 2 && !busy;
+  const submit = async e => { e.preventDefault(); if (!ok) return; setBusy(true); setErr('');
+    const ceiling = f.ceiling === 'other' ? f.ceilingOther : f.ceiling;
+    const r = await call('POST', '/orders', {client:f.client.trim(), phone:f.phone, city:f.city, address:f.address, source:f.source, ceiling, rooms:f.rooms, finishes:f.finishes, notes:f.notes, planRef:plan.ref, planName:plan.name}, res => `Order ${res.code} created. The proposal is being designed.`);
+    setBusy(false); if (r) { close(); onMade(r.code); } };
+  return html`<div className="modal" role="dialog" aria-modal="true" aria-label="New order"><div className="scrim" onClick=${close}></div>
+    <form className="sheet" onSubmit=${submit}>
+      <header><h2>New order</h2><p>Upload the floor plan and fill what you know. The order code is fixed from now on; the wardrobe proposal with elevations, DXF and quotation follow by themselves.</p></header>
+      <div className="form">
+        <div className="full inline" style=${{gap:10,flexWrap:'wrap'}}><${FilePick} label=${plan ? 'Change floor plan' : 'Upload floor plan (PDF, JPG, PNG)'} busy=${busy && !plan} small=${false} onFile=${pick}/>${plan && html`<span className="sub"><${Icon} n="check" s=${14}/> ${plan.name}</span>`}</div>
+        <label>Client name<input autoFocus value=${f.client} onInput=${e => set('client', e.target.value)} placeholder="e.g. Rohit Sharma"/></label>
+        <label>Mobile (makes or finds the lead)<input inputMode="tel" value=${f.phone} onInput=${e => set('phone', e.target.value)} placeholder="10-digit number"/></label>
+        <label>City<input value=${f.city} onInput=${e => set('city', e.target.value)}/></label>
+        <label>Came from<select value=${f.source} onChange=${e => set('source', e.target.value)}><option value="walkin">Showroom walk-in</option><option value="field">Field sales</option><option value="online">Online</option></select></label>
+        <label className="full">Site address (optional)<input value=${f.address} onInput=${e => set('address', e.target.value)}/></label>
+        <label>Ceiling height<select value=${f.ceiling} onChange=${e => set('ceiling', e.target.value)}><option value="">Read it from the plan</option><option>9 ft (2700)</option><option>10 ft (3050)</option><option>10 ft 6 in (3200)</option><option>11 ft 6 in (3505)</option><option value="other">Other…</option></select></label>
+        ${f.ceiling === 'other' ? html`<label>Ceiling (ft or mm)<input value=${f.ceilingOther} onInput=${e => set('ceilingOther', e.target.value)} placeholder="e.g. 3300 mm"/></label>` : html`<span></span>`}
+        <label className="full">Rooms to design<input value=${f.rooms} onInput=${e => set('rooms', e.target.value)} placeholder="e.g. Master bedroom, kids room (empty = every wardrobe on the plan)"/></label>
+        <label className="full">Finishes (optional)<input value=${f.finishes} onInput=${e => set('finishes', e.target.value)} placeholder="e.g. master walnut, kids sage green"/></label>
+        <label className="full">Notes for the designer<textarea rows="3" style=${{font:'inherit',padding:10}} value=${f.notes} onInput=${e => set('notes', e.target.value)} placeholder="Client wishes: locker, more drawers, dressing unit, budget…"></textarea></label>
+        ${err && html`<p className="full" style=${{color:'var(--red)',margin:0}}>${err}</p>`}
+        <div className="form-foot"><button type="button" className="btn ghost" onClick=${close}>Cancel</button><button type="submit" className="btn primary" disabled=${!ok}>${busy && plan ? 'Creating…' : 'Create order'}</button></div>
+      </div></form></div>`;
+}
+function OrderDrawer({code, erp, ui, call, toast, close}){
+  const [o, setO] = useState(null), [err, setErr] = useState(''), [req, setReq] = useState(''), [note, setNote] = useState(''), [busy, setBusy] = useState(false);
+  const sig = useRef('');
+  const load = async () => { try { const r = await API.call('GET', `/orders/${encodeURIComponent(code)}`); setO(r.order); setErr('');
+    const s2 = r.order.versions.map(v => v.version + v.status).join(); if (sig.current && sig.current !== s2) ui.refresh(); sig.current = s2; } catch(e){ setErr(e.message); } };
+  useEffect(() => { load(); }, [code]);
+  const live = o && o.versions.some(v => ['queued','running'].includes(v.status));
+  useEffect(() => { if (!live) return; const t = setInterval(load, 5000); return () => clearInterval(t); }, [live, code]);
+  useEffect(() => { const k = e => e.key === 'Escape' && close(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
+  const newVersion = async (retry) => { setBusy(true); const r = await call('POST', `/orders/${encodeURIComponent(code)}/versions`, retry ? {retry:true} : {request:req}, res => retry ? 'Started again.' : `V${res.version} is being designed.`); setBusy(false); if (r) { setReq(''); load(); } };
+  const addNote = async () => { if (!note.trim()) return; try { const r = await API.call('POST', `/orders/${encodeURIComponent(code)}/notes`, {text:note}); setO(r.order); setNote(''); } catch(e){ toast(e.message, 'err'); } };
+  const share = async v => { try { const r = await API.call('POST', `/orders/${encodeURIComponent(code)}/versions/${v.version}/share`, {}); const text = `Hi ${r.firstName}, here is your wardrobe proposal from Make My Space (order ${o.code}): ${r.url}`;
+    try { await navigator.clipboard.writeText(r.url); } catch(e){}
+    toast('Link copied (valid 30 days).', '', {label:'WhatsApp', fn:() => window.open(`https://wa.me/${(o.phone || '').replace(/\D/g, '').replace(/^(\d{10})$/, '91$1')}?text=${encodeURIComponent(text)}`, '_blank')}); } catch(e){ toast(e.message, 'err'); } };
+  const latest = o?.versions[0];
+  return html`<div>
+    <div className="scrim" onClick=${close}></div>
+    <aside className="drawer" role="dialog" aria-label=${'Order ' + code} style=${{width:'min(760px,100%)'}}>
+      <div className="d-head">
+        <div className="d-title">
+          <div style=${{minWidth:0}}>
+            <span className="mono" style=${{fontSize:12,color:'var(--muted)'}}>ORDER</span>
+            <h2 className="mono" style=${{letterSpacing:.5}}>${code}</h2>
+            ${o && html`<div className="phone">${o.client}${o.phone ? ' · ' + o.phone : ''}${o.city ? ' · ' + o.city : ''}</div>`}
+          </div>
+          <div className="d-actions"><button className="icon-btn" onClick=${() => { navigator.clipboard?.writeText(code); toast('Order code copied.'); }} aria-label="Copy order code" title="Copy order code"><${Icon} n="doc"/></button><button className="icon-btn" onClick=${close} aria-label="Close"><${Icon} n="x"/></button></div>
+        </div>
+        ${o && html`<div style=${{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
+          <${OrderStatus} o=${{status:o.status, version:latest && latest.status === 'ready' ? latest.version : 0, latest:latest ? {status:latest.status, step:latest.step} : null}}/>
+          ${o.lead && html`<button className="btn small" onClick=${() => { close(); ui.openLead(o.lead.id); }}>Lead · ${STAGES.find(s => s.id === o.lead.stage)?.name || o.lead.stage}</button>`}
+          ${o.project && html`<button className="btn small" onClick=${() => { close(); ui.openProject(o.project.id); }}>Project <span className="mono">${o.project.code}</span></button>`}
+          ${o.plan.url && html`<a className="btn small" href=${o.plan.url} target="_blank" rel="noopener">Floor plan</a>`}
+        </div>`}
+      </div>
+      <div className="d-body">
+        ${err && html`<div className="panel"><p style=${{color:'var(--red)',margin:0}}>${err}</p></div>`}
+        ${!o && !err && html`<p className="sub" style=${{padding:16}}>Loading…</p>`}
+        ${o && html`<div className="details" style=${{display:'grid',gap:14}}>
+          ${!o.engine.key && html`<div className="panel" style=${{borderTopColor:'var(--red)'}}><h3>Claude API key needed</h3><p className="hint" style=${{marginBottom:0}}>The designer needs a Claude API key on the server. The owner adds <b>ANTHROPIC_API_KEY</b> in Hostinger → Websites → erp.makemyspace.in → Node.js → Environment variables, and saves. The app restarts and this order starts by itself.</p></div>`}
+          ${o.engine.key && o.engine.state !== 'ready' && html`<div className="panel"><h3>Design engine starting</h3><p className="hint" style=${{marginBottom:0}}>The server is setting up the drawing tools (${o.engine.state}${o.engine.note ? ': ' + o.engine.note : ''}). The order waits and starts when it is ready.</p></div>`}
+          ${o.versions.map((v, i) => html`<${OrderVersion} key=${v.id} v=${v} o=${o} erp=${erp} first=${i === 0} share=${share} retry=${() => newVersion(true)} busy=${busy}/>`)}
+          ${latest && !live && latest.status === 'ready' && html`<div className="panel">
+            <h3>Ask for V${latest.version + 1}</h3><p className="hint">Write what should change. The designer starts from V${latest.version}; V${latest.version} stays as it is.</p>
+            <textarea rows="3" style=${{width:'100%',font:'inherit',padding:10}} value=${req} onInput=${e => setReq(e.target.value)} placeholder="e.g. Client wants a dressing unit on wall B, locker in the master, light oak instead of walnut"></textarea>
+            <div className="inline" style=${{justifyContent:'flex-end',marginTop:8}}><button className="btn primary" disabled=${busy || !req.trim()} onClick=${() => newVersion(false)}>${busy ? 'Starting…' : `Make V${latest.version + 1}`}</button></div>
+          </div>`}
+          <div className="panel"><h3>Order details</h3>
+            <dl className="kv">${[['Ceiling', o.form.ceiling || 'From the plan'], ['Rooms', o.form.rooms || 'All wardrobes on the plan'], ['Finishes', o.form.finishes || 'Defaults'], ['Address', o.address || '—'], ['Created by', uname(o.by) + ', ' + fmtDT(o.at)]].map(([k, v]) => html`<div key=${k}><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>
+            ${o.form.notes && html`<p className="sub" style=${{marginTop:10}}><b>Notes:</b> ${o.form.notes}</p>`}
+          </div>
+          <div className="panel"><h3>Timeline</h3>
+            <div className="inline" style=${{gap:8,marginBottom:10}}><input style=${{flex:1}} value=${note} onInput=${e => setNote(e.target.value)} onKeyDown=${e => e.key === 'Enter' && addNote()} placeholder="Add a note to this order" aria-label="Note"/><button className="btn small" onClick=${addNote} disabled=${!note.trim()}>Add</button></div>
+            <ol className="timeline">${[...o.events].reverse().map((e, i) => html`<li key=${i}><span>${e.text}${e.by ? html` <span className="sub">· ${uname(e.by)}</span>` : null}</span><time>${fmtDT(e.t)}</time></li>`)}</ol>
+          </div>
+        </div>`}
+      </div>
+    </aside></div>`;
+}
+function OrderVersion({v, o, erp, first, share, retry, busy}){
+  const [open, setOpen] = useState(first), [lines, setLines] = useState(false);
+  const live = ['queued','running'].includes(v.status);
+  const since = v.started ? Math.max(0, Math.round((Date.now() - v.started) / 60000)) : 0;
+  return html`<div className="panel" style=${{borderTopColor:v.status === 'failed' ? 'var(--red)' : 'var(--ink)'}}>
+    <div className="inline" style=${{justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
+      <h3 style=${{margin:0}}>V${v.version} <span className=${'pill ' + (v.status === 'ready' ? 'good' : v.status === 'failed' ? 'crit' : v.status === 'needs_key' ? 'warn' : '')}>${live ? html`<i className="dot-live"></i>` : null}${live && v.step ? v.step : VSTATUS[v.status] || v.status}</span></h3>
+      <span className="sub">${uname(v.by)} · ${fmtDT(v.at)}${v.costUsd ? ` · AI cost about $${v.costUsd.toFixed(2)}` : ''}</span>
+    </div>
+    ${v.request && html`<p className="sub" style=${{marginTop:8}}><b>Asked:</b> ${v.request}</p>`}
+    ${live && html`<p className="hint" style=${{marginTop:8,marginBottom:0}}>${v.status === 'queued' ? 'Waiting for the designer.' : `The designer is reading the plan, dividing the walls by the house rules and checking every drawing${since ? ` (${since} min so far)` : ''}. This usually takes 5 to 15 minutes. You can close this; the order list shows when it is ready.`}</p>`}
+    ${v.status === 'failed' && html`<p style=${{color:'var(--red)',marginTop:8}}>${v.error}</p>${first && html`<button className="btn small" disabled=${busy} onClick=${retry}>Try again</button>`}`}
+    ${v.status === 'needs_key' && first && html`<p className="hint" style=${{marginTop:8}}>Starts by itself once the API key is added.</p>`}
+    ${v.status === 'ready' && html`<${React.Fragment}>
+      <div className="inline" style=${{gap:8,flexWrap:'wrap',marginTop:10}}>
+        ${v.files.pdf && html`<a className="btn primary small" href=${v.files.pdf} target="_blank" rel="noopener">Proposal PDF</a>`}
+        ${v.files.dxf && html`<a className="btn small" href=${v.files.dxf}>DXF (AutoCAD)</a>`}
+        ${v.files.xlsx && html`<a className="btn small" href=${v.files.xlsx}>Material sheet</a>`}
+        ${v.files.layouts && html`<a className="btn small" href=${v.files.layouts} target="_blank" rel="noopener">Cutting layouts</a>`}
+        ${v.files.pdf && html`<button className="btn small" onClick=${() => share(v)}>Share with client</button>`}
+        <button className="linkbtn" style=${{marginTop:0}} onClick=${() => setOpen(!open)}>${open ? 'Less' : 'Details'}</button>
+      </div>
+      ${v.quote && html`<div style=${{marginTop:12,display:'flex',gap:18,flexWrap:'wrap',alignItems:'baseline'}}><span><span className="sub">Quotation </span><b className="num" style=${{fontSize:18}}>${inr(v.quote.total)}</b> <span className="sub">incl. ${v.quote.gstPct}% GST</span></span>${v.panelCost ? html`<span className="sub">Board cost about ${inr(v.panelCost)}</span>` : null}${o.lead ? html`<span className="sub">Saved on the lead's Quotation tab</span>` : null}</div>`}
+      ${open && html`<div style=${{marginTop:12,display:'grid',gap:12}}>
+        ${v.summary && html`<p style=${{margin:0,whiteSpace:'pre-wrap'}}>${v.summary}</p>`}
+        ${v.walls?.length > 0 && html`<div style=${{overflowX:'auto'}}><table className="tbl-s" style=${{minWidth:520}}><thead><tr><th>Room</th><th>Wall</th><th>Length</th><th>Cabinets</th><th>Fillers</th></tr></thead><tbody>${v.walls.map((w, i) => html`<tr key=${i}><td>${w.room}</td><td>${w.wall}</td><td className="num">${w.length}</td><td className="sub">${w.cabinets}</td><td className="sub">${w.fillers || ''}</td></tr>`)}</tbody></table></div>`}
+        ${v.questions?.length > 0 && html`<div><b style=${{fontWeight:600}}>Questions to settle with the client</b><ol style=${{margin:'6px 0 0',paddingLeft:20}}>${v.questions.map((q, i) => html`<li key=${i}>${q}</li>`)}</ol></div>`}
+        ${v.quote && html`<div><button className="linkbtn" style=${{marginTop:0}} onClick=${() => setLines(!lines)}>${lines ? 'Hide quotation lines' : 'Show quotation lines'}</button>
+          ${lines && html`<div style=${{overflowX:'auto',marginTop:6}}><table className="tbl-s" style=${{minWidth:560}}><thead><tr><th>Room</th><th>Item</th><th>Size</th><th style=${{textAlign:'right'}}>Sq ft</th><th style=${{textAlign:'right'}}>Rate</th><th style=${{textAlign:'right'}}>Amount</th></tr></thead><tbody>
+            ${v.quote.lines.map((l, i) => html`<tr key=${i}><td>${l.room}</td><td>${l.item}<div className="sub">${l.desc}</div></td><td className="sub">${l.size}</td><td className="num" style=${{textAlign:'right'}}>${l.qty}</td><td className="num" style=${{textAlign:'right'}}>${inr(l.rate)}</td><td className="num" style=${{textAlign:'right'}}>${inr(l.qty * l.rate)}</td></tr>`)}
+            <tr><td colSpan="5" style=${{textAlign:'right'}}>Subtotal</td><td className="num" style=${{textAlign:'right'}}>${inr(v.quote.subtotal)}</td></tr>
+            <tr><td colSpan="5" style=${{textAlign:'right'}}><b>Total with GST</b></td><td className="num" style=${{textAlign:'right'}}><b>${inr(v.quote.total)}</b></td></tr></tbody></table></div>`}</div>`}
+      </div>`}
+    <//>`}
   </div>`;
 }
 
@@ -3646,7 +3831,7 @@ function Drawer({lead, leads, tab, setTab, close, move, send, follow, setOwner, 
           </div>
           <div className="d-actions"><button className="icon-btn" onClick=${close} aria-label="Close"><${Icon} n="x"/></button></div>
         </div>
-        <div style=${{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}><${SourceTag} lead=${lead} leads=${leads} full=${true}/><span className="val">${lakh(lead.value)}</span>${!['won','lost'].includes(lead.stage) && html`<${Due} fu=${lead.fu}/>`}</div>
+        <div style=${{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>${lead.orderCode && html`<button className="pill acc mono" style=${{cursor:'pointer'}} onClick=${() => { location.hash = 'orders/' + lead.orderCode; }} title="Open the order">${lead.orderCode}</button>`}<${SourceTag} lead=${lead} leads=${leads} full=${true}/><span className="val">${lakh(lead.value)}</span>${!['won','lost'].includes(lead.stage) && html`<${Due} fu=${lead.fu}/>`}</div>
         <div className="stepper" role="group" aria-label="Stage">
           ${STAGES.map(s => { const i = OPEN.indexOf(s.id); const done = idx >= 0 && i >= 0 && i < idx;
             return html`<button key=${s.id} className=${'step ' + s.type + (s.id === lead.stage ? ' cur' : done ? ' done' : '')} onClick=${() => move(lead.id, s.id)} aria-pressed=${s.id === lead.stage}>${s.name}</button>`; })}

@@ -7,6 +7,7 @@ import { stageTargets, taskTemplates } from './tasks.js';
 import { loadDrafts } from './workflow.js';
 import { partnerStats } from './business.js';
 import { customerTickets, loadTickets } from './support.js';
+import { loadOrders } from '../proposals/orders.js';
 const ms = (d) => d ? new Date(d).getTime() : null;
 const group = (rows, key) => {
     const m = new Map();
@@ -49,7 +50,7 @@ async function loadProjects(q, ids, opts) {
     return projects.map(p => {
         const s = survBy.get(p.id) || {};
         return {
-            id: p.id, code: p.code, leadId: p.lead_id, customer: p.customer, phone: prettyPhone(p.phone), address: p.address, pm: p.pm_id,
+            id: p.id, code: p.code, orderCode: p.order_code || null, leadId: p.lead_id, customer: p.customer, phone: prettyPhone(p.phone), address: p.address, pm: p.pm_id,
             value: opts.money ? p.value : 0, created: ms(p.created_at), target: p.target, siteReady: p.site_ready, notes: p.notes,
             feedback: p.feedback_rating ? { rating: p.feedback_rating, comment: p.feedback_comment || '', at: ms(p.feedback_at) } : null,
             payments: opts.money ? (payBy.get(p.id) || []).map(m => ({ id: m.id, label: m.label, pct: m.pct, amount: m.amount, gate: m.gate, received: !!m.received_at,
@@ -134,7 +135,7 @@ export async function loadLeads(q) {
     ]);
     const msgs = group(m, 'lead_id'), tl = group(t, 'lead_id'), qts = group(qq, 'lead_id');
     return leads.map(l => ({
-        id: l.id, name: l.name, phone: prettyPhone(l.phone), source: l.source, sub: l.sub, ref: l.ref_partner_id || l.ref_lead_id || null, showroom: l.showroom,
+        id: l.id, orderCode: l.order_code || null, name: l.name, phone: prettyPhone(l.phone), source: l.source, sub: l.sub, ref: l.ref_partner_id || l.ref_lead_id || null, showroom: l.showroom,
         stage: l.stage, owner: l.owner_name || '', value: l.value, interest: l.interest, area: l.area, fu: l.follow_up, lastIn: ms(l.last_inbound_at),
         created: ms(l.created_at), lostReason: l.lost_reason, dup: l.dup_flag,
         meta: l.meta_leadgen_id ? { form: l.meta_form_id, ad: l.meta_ad_name, campaign: l.meta_campaign_name } : null,
@@ -147,7 +148,7 @@ export async function loadLeads(q) {
 export async function staffState(p, q = db) {
     const me = p.user.id, perms = p.perms;
     const seeAllProjects = perms.has('projects') || perms.has('ops') || perms.has('tasksAll') || perms.has('assign');
-    const [userRows, accessRows, roleRows, itemsProjects, tasks, auditRows, crmPart, wa, tickets, stageT, taskT, drafts] = await Promise.all([
+    const [userRows, accessRows, roleRows, itemsProjects, tasks, auditRows, crmPart, wa, tickets, stageT, taskT, drafts, orders] = await Promise.all([
         many(q, 'select id, name, role, title, phone, active, members, skills, email, google_sub from users order by created_at, name'),
         perms.has('admin') || perms.has('people') ? many(q, `select * from access_requests where status = 'pending' order by created_at`) : Promise.resolve([]),
         many(q, 'select role, perm, allowed from role_permissions'),
@@ -166,7 +167,7 @@ export async function staffState(p, q = db) {
             many(q, 'select * from automations order by length(id), id'), templatesApproved([...new Set(AUTOMATIONS.map(a => a.tpl).filter(Boolean))], q)
         ]) : Promise.resolve(null),
         one(q, `select count(*) filter (where status = 'simulated') sim, count(*) filter (where status in ('sent','delivered','read')) sent, count(*) filter (where status = 'failed') failed from wa_messages where created_at > now() - interval '30 days'`),
-        loadTickets(q, p), stageTargets(q), taskTemplates(q), loadDrafts(q, p)
+        loadTickets(q, p), stageTargets(q), taskTemplates(q), loadDrafts(q, p), loadOrders(q, p)
     ]);
     const users = userRows.map(u => ({ id: u.id, name: u.name, role: u.role, title: u.title, phone: prettyPhone(u.phone), active: u.active, members: u.members, skills: u.skills.length ? u.skills : undefined, ...(perms.has('admin') || u.id === me ? { email: u.email || '', google: !!u.google_sub } : {}) }));
     const accessRequests = accessRows.map(a => ({ id: a.id, name: a.name, phone: prettyPhone(a.phone), email: a.email || '', roleWanted: a.role_wanted, note: a.note, at: ms(a.created_at) }));
@@ -202,7 +203,7 @@ export async function staffState(p, q = db) {
         };
     }
     const settings = { stageTargets: stageT, taskTemplates: taskT };
-    return { erp: { me, projects, items, tasks, users, roles, audit, accessRequests, tickets, settings, drafts }, crm, server: { wa } };
+    return { erp: { me, projects, items, tasks, users, roles, audit, accessRequests, tickets, settings, drafts, orders }, crm, server: { wa } };
 }
 /** What a customer sees: only their own projects, in customer-friendly terms. */
 export async function customerState(customerId, q = db) {

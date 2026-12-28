@@ -47,6 +47,11 @@ const Env = z.object({
     SCHEDULER_ENABLED: bool.default(true),
     WORKER_ENABLED: bool.default(true),
     WEB_DIR: z.string().default(fs.existsSync('./web/index.html') ? './web' : '../web/public'),
+    ANTHROPIC_API_KEY: z.string().default(''), // Claude API key for the wardrobe proposal designer (set in the host's env, never in code)
+    ANTHROPIC_BASE_URL: z.string().default('https://api.anthropic.com'),
+    PROPOSAL_MODEL: z.string().default('claude-opus-5-5'),
+    PROPOSAL_MAX_TURNS: z.coerce.number().default(45),
+    PROPOSAL_WORK_DIR: z.string().default(''),
     LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info')
 });
 export const config = Env.parse(process.env);

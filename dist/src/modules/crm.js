@@ -9,6 +9,7 @@ import { audit, staff, userOf } from './auth.js';
 import { createProject, ScopeLineZ } from './ops.js';
 import { staffState } from './state.js';
 import { pushTask } from './tasks.js';
+import { linkProjectToOrder } from '../proposals/orders.js';
 const tl = (q, leadId, text, auto = false) => q.query('insert into lead_timeline(lead_id, text, auto) values ($1,$2,$3)', [leadId, text, auto]);
 const autoOn = automationOn;
 const bump = (q, id) => q.query('update automations set runs = runs + 1 where id = $1', [id]);
@@ -402,6 +403,7 @@ export function crmRoutes(r) {
                 throw bad('Only won leads can become projects.');
             const pr = await createProject(q, p, { leadId: l.id, customer: l.name, phone: l.phone, address: b.address, value: l.value, pm: b.pm, target: b.target, surveyDate: b.surveyDate, advance: b.advance, scope: b.scope });
             await q.query(`update quotes set project_id = $2 where lead_id = $1 and project_id is null`, [l.id, pr.id]);
+            await linkProjectToOrder(q, l.id, pr.id, p.user.id);
             const pmName = (await one(q, 'select name from users where id = $1', [b.pm]))?.name || '';
             await tl(q, l.id, `Converted to project ${pr.code} · PM ${pmName} · survey ${fmtDate(b.surveyDate)}`, true);
             await q.query(`insert into lead_messages(lead_id, from_kind, text, tpl, status) values ($1, 'auto', $2, 'project_welcome', 'queued')`, [l.id, renderTemplate('project_welcome', [first(l.name), pr.code, fmtDate(b.surveyDate)])]);
