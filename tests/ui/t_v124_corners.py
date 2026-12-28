@@ -30,6 +30,14 @@ async def main():
         await tap(p, 637, 209); await tap(p, 634.6, 603.9); await tap(p, 420, 400)   # first click lands a few px off the corner: it snaps onto wall A's end
         await p.keyboard.type('3900'); await p.wait_for_timeout(1500)
         await p.screenshot(path=OUT + '/2_walls.png')
+        # the wardrobe height by hand: 2400 under a 10 ft ceiling, then back to following the ceiling
+        hs = p.locator('.mk-f', has_text='Wardrobe height').locator('select'); print('height options:', [t.strip() for t in await hs.locator('option').all_inner_texts()])
+        await p.locator('.mk-f', has_text='Ceiling height').locator('select').select_option('3050'); await p.wait_for_timeout(300); await hs.select_option('2400'); await p.wait_for_timeout(1500)
+        print('height options at 10 ft:', [t.strip() for t in await hs.locator('option').all_inner_texts()])
+        await p.get_by_role('button', name='Cabinets', exact=True).click(); await p.wait_for_timeout(700); print('2400:', (await p.locator('.cab-sum').inner_text()).split('\n')[1]); await p.screenshot(path=OUT + '/2b_2400.png')
+        await p.get_by_role('tab', name='1 Walls').click(); await p.wait_for_timeout(300)
+        await p.locator('.mk-f', has_text='Ceiling height').locator('select').select_option('2700'); await p.wait_for_timeout(600); print('height kept while it fits:', repr(await hs.input_value()))
+        await hs.select_option(''); await p.wait_for_timeout(1500)
         print('corner select:', await p.locator('.mk-corner select').count(), await p.locator('.mk-corner select').input_value() if await p.locator('.mk-corner select').count() else None)
         print('notes:', [t.replace('\n', ' ') for t in await p.locator('.mk-wall .mk-note').all_inner_texts()])
         print('foot:', (await p.locator('.mk-foot').inner_text()).replace('\n', ' | '))

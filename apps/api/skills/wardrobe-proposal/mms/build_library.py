@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.join(SKILL, "scripts"))
 import wardrobe as W                      # noqa: E402
 from modules import M, LC, BC              # noqa: E402
 
-BODIES = (2100, 2743)
+BODIES = (2100, 2400, 2743)   # the wardrobe (carcass) heights the designer offers
 FORMS = (("S", 500), ("D", 900))          # single door drawn at 500, double door at 900
 LAYER = {"CARCASS": 0, "SHELF": 1, "DRAWER": 2, "HANGER": 3}
 r0 = lambda v: int(round(v))

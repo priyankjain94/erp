@@ -1262,16 +1262,23 @@ test('31. orders: floor plan → fixed order code, lead, Claude designer drives 
   assert.equal(again.version, 1); assert.equal(await orders.runNextVersion(), true);
   const bver = await q1(`select v.* from order_versions v join orders o on o.id = v.order_id where o.code = $1`, [ck.code]);
   assert.equal(bver.status, 'ready', bver.error); assert.equal(bver.job.rooms[0].runs[1].cabs[0].m, 'BL'); assert.equal(bver.job.rooms[0].runs[0].wall, 3600); assert.match(bver.summary, /1 blind corner/);
+  // the wardrobe height can be chosen by hand: 2400 under a 10 ft ceiling gives a 650 loft (by itself it would be 2743 + 307)
+  const h10 = { ...room(), ceiling: 3050 };
+  assert.deepEqual([(await api('POST', `/api/v1/orders/${ck.code}/layout`, { marks: h10 }, T.owner)).rooms[0]].map((x: any) => [x.body, x.loft]), [[2743, 307]]);
+  assert.deepEqual([(await api('POST', `/api/v1/orders/${ck.code}/layout`, { marks: { ...h10, body: 2400 } }, T.owner)).rooms[0]].map((x: any) => [x.body, x.loft]), [[2400, 650]]);
+  const low = await api('POST', `/api/v1/orders/${ck.code}/layout`, { marks: { ...room(), body: 2743 } }, T.owner);
+  assert.equal(low.status, 400); assert.match(offMsg(low), /needs a ceiling of at least 3043/);
+  assert.deepEqual(lib.bodies, [2100, 2400, 2743]);
   // a U: three walls, a corner unit at each end of the middle wall; the skill's script draws both
   const wallL = { p1: [204.7, 603.9], p2: [204.7, 204.7], inside: [420, 400], length: 3900 };
-  const u = await api('POST', `/api/v1/orders/${ck.code}/versions`, { marks: { ceiling: 3200, rooms: [{ name: 'Master bedroom', page: 1, finish: 'white', style: 'storage', walls: [wallL, wallA, wallB] }] } }, T.owner);
+  const u = await api('POST', `/api/v1/orders/${ck.code}/versions`, { marks: { ceiling: 3200, body: 2400, rooms: [{ name: 'Master bedroom', page: 1, finish: 'white', style: 'storage', walls: [wallL, wallA, wallB] }] } }, T.owner);
   assert.equal(u.version, 2, JSON.stringify(u)); assert.equal(await orders.runNextVersion(), true);
   const uver = await q1(`select v.* from order_versions v join orders o on o.id = v.order_id where o.code = $1 and v.version = 2`, [ck.code]);
-  assert.equal(uver.status, 'ready', uver.error); assert.match(uver.summary, /2 L corner units/); assert.equal(uver.job.rooms[0].body, 2743);
+  assert.equal(uver.status, 'ready', uver.error); assert.match(uver.summary, /2 L corner units/); assert.equal(uver.job.rooms[0].body, 2400); assert.deepEqual(uver.job.rooms[0].lofts, [800]);
   const [ul, um, ur] = uver.job.rooms[0].runs;
   assert.deepEqual([um.cabs[0].m, um.cabs[0].corner, um.cabs[0].pair, um.cabs.at(-1).m, um.cabs.at(-1).corner, um.cabs.at(-1).pair], ['LC', 'L', 1, 'LC', 'R', 2]);
   assert.deepEqual([ul.cabs.at(-1).m, ul.cabs.at(-1).pair, ur.cabs[0].m, ur.cabs[0].pair], ['LC', 1, 'LC', 2]); assert.deepEqual(um.fill, [0, 0]);
-  assert.equal(uver.quote.lines.filter((l: any) => l.item.startsWith('Wardrobe')).reduce((t: number, l: any) => t + l.qty, 0), Math.round((sqft(3900, 2743) + sqft(4200 - 600, 2743) + sqft(3900 - 600, 2743)) * 100) / 100, 'each corner unit priced once');
+  assert.equal(uver.quote.lines.filter((l: any) => l.item.startsWith('Wardrobe')).reduce((t: number, l: any) => t + l.qty, 0), Math.round((sqft(3900, 2400) + sqft(4200 - 600, 2400) + sqft(3900 - 600, 2400)) * 100) / 100, 'each corner unit priced once');
   // switched off again: change requests in words and auto-read are refused, marking still works
   assert.equal((await api('PUT', '/api/v1/settings/proposal-rates', { ai: false }, T.owner)).rates.ai, false);
   for (const body of [{ request: 'Make it greige' }, { auto: true }]) { const r = await api('POST', `/api/v1/orders/${ck.code}/versions`, body, T.owner); assert.equal(r.status, 400); assert.match(offMsg(r), /switched off/); }

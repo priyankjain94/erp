@@ -16,7 +16,8 @@ export interface MarkWall { p1: [number, number]; p2: [number, number]; inside: 
 /** what to put where two marked walls meet: one shared L corner unit, or a blind corner on one wall (the other wall then starts 600 in front of it) */
 export interface MarkCorner { walls: [number, number]; type: 'L' | 'blind'; blind?: number; w?: number; door?: number }
 export interface MarkRoom { name: string; page: number; finish: string; style: Style; walls: MarkWall[]; masks?: [number, number, number, number][]; corners?: MarkCorner[]; trays?: number }
-export interface Marks { ceiling: number; rooms: MarkRoom[] }
+/** body = the wardrobe height chosen by hand (2100, 2400 or 2743); without it the height follows the ceiling */
+export interface Marks { ceiling: number; body?: number; rooms: MarkRoom[] }
 export const FINISHES = ['walnut', 'light oak', 'sage green', 'white', 'greige', 'charcoal', 'blue grey', 'terracotta'] as const;
 
 /* ---- the wardrobe library: every internal module by code, with where it may be used ---- */
@@ -52,8 +53,15 @@ const BLIND: [number, number][] = [[1150, 500], [1100, 450], [1200, 550], [1100,
 const DEPTH = 600, TRAYS = 4, FALLBACK = 100000;   // FALLBACK: the cost that keeps a blind corner behind every L corner when nobody chose
 
 /* ---- heights ---- */
-export function heights(ceiling: number): { body: number; lofts: number[]; note: string } {
+export const BODIES = [2100, 2400, 2743];
+export function heights(ceiling: number, body?: number): { body: number; lofts: number[]; note: string } {
   if (!(ceiling >= 2400 && ceiling <= 4000)) throw new Error('Ceiling height must be between 2400 and 4000 mm.');
+  if (body) {   // chosen by hand: one loft of 300 to 900 on top
+    if (!BODIES.includes(body)) throw new Error('The wardrobe height can be 2100, 2400 or 2743 mm.');
+    const loft = ceiling - body;
+    if (loft < 300) throw new Error(`A ${body} mm wardrobe needs a ceiling of at least ${body + 300} mm, because the loft on top is 300 to 900 mm.`);
+    return { body, lofts: [Math.min(900, loft)], note: loft > 900 ? `Ceiling ${ceiling}: ${body} wardrobe + 900 loft, ${loft - 900} left open above.` : '' };
+  }
   if (ceiling >= 3043) { const loft = Math.min(900, ceiling - 2743); return { body: 2743, lofts: [loft], note: ceiling - 2743 > 900 ? `Ceiling ${ceiling}: 2743 wardrobe + 900 loft, ${ceiling - 3643} left open above.` : '' }; }
   const loft = Math.max(300, Math.min(900, ceiling - 2100));
   return { body: 2100, lofts: [loft], note: '' };
@@ -227,7 +235,7 @@ function checkManual(name: string, w: MarkWall, runLen: number, ends: [End, End]
 export function designFromMarks(marks: Marks, head: { client: string; project: string; pageSize: (page: number) => { w: number; h: number } }, opt: { preview?: boolean } = {}): Designed {
   if (!marks.rooms?.length) throw new Error('Mark at least one wall.');
   library();
-  const h = heights(Math.round(marks.ceiling)); const notes: string[] = h.note ? [h.note] : [];
+  const h = heights(Math.round(marks.ceiling), marks.body ? Math.round(marks.body) : undefined); const notes: string[] = h.note ? [h.note] : [];
   const rooms: any[] = [], table: Designed['walls'] = [], layout: LayoutRoom[] = [], problems: string[] = [];
   for (const r of marks.rooms) {
     if (!r.walls?.length) throw new Error(`${r.name}: mark at least one wall.`);
