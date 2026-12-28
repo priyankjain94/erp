@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { assertProductionConfig, config, whatsappLive } from './core/config.js';
 import { one, pool, tx } from './core/db.js';
 import { startWorker, stopWorker } from './core/jobs.js';
-import { startEngine } from './proposals/engine.js';
+import { checkClaudeKey, startEngine } from './proposals/engine.js';
 import { startOrderRunner } from './proposals/orders.js';
 import { migrate } from './core/migrate.js';
 import { log } from './core/util.js';
@@ -47,6 +47,7 @@ async function main() {
         startWorker();
     if (config.NODE_ENV !== 'test' && process.env.PROPOSAL_ENGINE !== 'off') {
         void startEngine();
+        void checkClaudeKey(config.ANTHROPIC_API_KEY, config.ANTHROPIC_BASE_URL, config.PROPOSAL_MODEL);
         if (config.WORKER_ENABLED)
             void startOrderRunner();
     }
