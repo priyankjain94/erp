@@ -116,23 +116,11 @@ async function designVersion(v: any) {
   const outBase = path.join(dir, `${safeName(o.client_name)} wardrobe proposal V${v.version}`);
   const res = await designProposal({ dir, pagesDir, pages, outBase, form, company: COMPANY, logo: path.join(SKILL_DIR, 'assets/mms_logo.png'),
     previous: prev ? { job: prev.job, summary: prev.summary, version: prev.version } : null, change: v.request, onStep: s => setStep(v.id, s), model: rates.model });
-  // 3. materials (panels, cutting sheets, panel cost) — best effort
-  await setStep(v.id, 'Working out materials');
+  // 3. store the proposal and the quotation (DXF, material sheet and cutting layouts are made later, on request)
   const job = res.job;   // as the designer wrote it (rooms point at plan pages, not server paths)
-  const matBase = path.join(dir, `${safeName(o.client_name)} materials V${v.version}`);
-  let panelCost: number | null = null; let xlsxRef: string | null = null, layoutsRef: string | null = null;
-  const mat = await py('scripts/materials.py', [path.join(dir, 'job.accepted.json'), matBase], { cwd: dir, tmp, timeoutMs: 900000, env: { NEST_SECONDS: process.env.PROPOSAL_NEST_SECONDS || '15' } });
   const owner = { type: 'user' as const, id: v.created_by || o.created_by };
-  if (mat.code === 0 && fs.existsSync(matBase + '.xlsx')) {
-    const m = mat.out.match(/no overlaps (\{[^}]*\})/);
-    if (m) { try { const cnt = JSON.parse(m[1].replace(/'/g, '"')) as Record<string, number>; panelCost = Object.entries(cnt).reduce((s, [k, n]) => s + n * 32 * (k === 'B' ? rates.board8 : rates.board18), 0); } catch { /* no cost */ } }
-    xlsxRef = await saveFile(fs.readFileSync(matBase + '.xlsx'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '.xlsx', owner);
-    if (fs.existsSync(matBase + ' layouts.pdf')) layoutsRef = await saveFile(fs.readFileSync(matBase + ' layouts.pdf'), 'application/pdf', '.pdf', owner);
-  } else log.warn('materials failed', o.code, (mat.err || mat.out).slice(-400));
-  // 4. store the files, the quotation, and tell the team
   await setStep(v.id, 'Saving');
   const pdfRef = await saveFile(fs.readFileSync(outBase + '.pdf'), 'application/pdf', '.pdf', owner);
-  const dxfRef = await saveFile(fs.readFileSync(outBase + '.dxf'), 'application/dxf', '.dxf', owner);
   const quote = quoteFromJob(job, rates);
   await tx(async q => {
     let quoteId: number | null = null;
@@ -148,7 +136,7 @@ async function designVersion(v: any) {
     }
     await q.query(`update order_versions set status = 'ready', step = '', job = $2, summary = $3, walls = $4, questions = $5, pdf_ref = $6, dxf_ref = $7, xlsx_ref = $8, layouts_ref = $9,
                    quote_id = $10, quote = $11, panel_cost = $12, turns = $13, tokens = $14, cost_usd = $15, finished_at = now() where id = $1`,
-      [v.id, JSON.stringify(job), res.summary, JSON.stringify(res.walls), JSON.stringify(res.questions), pdfRef, dxfRef, xlsxRef, layoutsRef, quoteId, JSON.stringify(quote), panelCost, res.turns, JSON.stringify({ ...res.tokens, model: rates.model }), res.costUsd]);
+      [v.id, JSON.stringify(job), res.summary, JSON.stringify(res.walls), JSON.stringify(res.questions), pdfRef, null, null, null, quoteId, JSON.stringify(quote), null, res.turns, JSON.stringify({ ...res.tokens, model: rates.model }), res.costUsd]);
     await q.query(`update orders set status = 'ready', current_version = greatest(current_version, $2), updated_at = now() where id = $1`, [o.id, v.version]);
     await ev(q, o.id, `Proposal V${v.version} ready: ${res.pages} pages, quotation ₹${Math.round(quote.total).toLocaleString('en-IN')} incl. GST`);
     const to = v.created_by || o.created_by;
@@ -160,10 +148,57 @@ async function designVersion(v: any) {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
+/* ---------- on request: DXF, material sheet + cutting layouts (the skill's scripts, no Claude credits) ---------- */
+export type Extra = 'dxf' | 'materials';
+const extraRuns = new Map<string, Promise<void>>();
+async function setExtra(vid: number, what: Extra, val: string | null) {
+  await db.query(val === null ? `update order_versions set extras = extras - $2 where id = $1` : `update order_versions set extras = jsonb_set(extras, $3, to_jsonb($2::text)) where id = $1`,
+    val === null ? [vid, what] : [vid, val, `{${what}}`]);
+}
+export async function generateExtra(v: any, o: any, what: Extra) {
+  const dir = path.join(WORK(), o.code, `v${v.version}`, `extra-${what}`); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+  const tmp = path.join(dir, 'tmp');
+  try {
+    const plan = await readUpload(o.plan_ref); const ext = plan.contentType === 'application/pdf' ? '.pdf' : plan.contentType === 'image/png' ? '.png' : plan.contentType === 'image/webp' ? '.webp' : '.jpg';
+    const planFile = path.join(dir, 'plan' + ext); fs.writeFileSync(planFile, plan.data);
+    const pagesDir = path.join(dir, 'pages');
+    const pr = await py('mms/tool.py', ['prep', planFile, pagesDir], { cwd: dir, tmp, timeoutMs: 180000 });
+    if (pr.code !== 0) throw new Error('the floor plan could not be read');
+    const job = JSON.parse(JSON.stringify(v.job)); job.company = COMPANY; job.logo = path.join(SKILL_DIR, 'assets/mms_logo.png');
+    for (const r of job.rooms || []) r.pdf = path.join(pagesDir, `page-${r.page ?? 1}.pdf`);
+    const jf = path.join(dir, 'job.json'); fs.writeFileSync(jf, JSON.stringify(job));
+    const owner = { type: 'user' as const, id: v.created_by || o.created_by };
+    const base = `${safeName(o.client_name)}`;
+    if (what === 'dxf') {
+      const out = path.join(dir, `${base} wardrobe proposal V${v.version}`);
+      const r = await py('scripts/proposal.py', [jf, out], { cwd: dir, tmp, timeoutMs: 240000 });
+      if (!fs.existsSync(out + '.dxf')) throw new Error((r.err || r.out).slice(-300) || 'no DXF made');
+      const ref = await saveFile(fs.readFileSync(out + '.dxf'), 'application/dxf', '.dxf', owner);
+      await db.query(`update order_versions set dxf_ref = $2, extras = extras - 'dxf' where id = $1`, [v.id, ref]);
+      await ev(db, o.id, `DXF for V${v.version} made`);
+    } else {
+      const rates = await proposalRates();
+      const out = path.join(dir, `${base} materials V${v.version}`);
+      const r = await py('scripts/materials.py', [jf, out], { cwd: dir, tmp, timeoutMs: 900000, env: { NEST_SECONDS: process.env.PROPOSAL_NEST_SECONDS || '15' } });
+      if (!fs.existsSync(out + '.xlsx')) throw new Error((r.err || r.out).slice(-300) || 'no material sheet made');
+      let panelCost: number | null = null; const m = r.out.match(/no overlaps (\{[^}]*\})/);
+      if (m) { try { const cnt = JSON.parse(m[1].replace(/'/g, '"')) as Record<string, number>; panelCost = Object.entries(cnt).reduce((s, [k, n]) => s + n * 32 * (k === 'B' ? rates.board8 : rates.board18), 0); } catch { /* no cost */ } }
+      const x = await saveFile(fs.readFileSync(out + '.xlsx'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '.xlsx', owner);
+      const l = fs.existsSync(out + ' layouts.pdf') ? await saveFile(fs.readFileSync(out + ' layouts.pdf'), 'application/pdf', '.pdf', owner) : null;
+      await db.query(`update order_versions set xlsx_ref = $2, layouts_ref = $3, panel_cost = $4, extras = extras - 'materials' where id = $1`, [v.id, x, l, panelCost]);
+      await ev(db, o.id, `Material sheet and cutting layouts for V${v.version} made`);
+    }
+  } catch (e: any) {
+    log.warn('order extra failed', o.code, what, e?.message);
+    await setExtra(v.id, what, 'failed: ' + String(e?.message || e).slice(0, 300));
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+
 let timer: NodeJS.Timeout | null = null;
 export async function startOrderRunner() {
   // a restart in the middle of a design: start that design again; a key added since: run the waiting ones
   await db.query(`update order_versions set status = 'queued', step = '' where status = 'running'`);
+  await db.query(`update order_versions set extras = '{}'::jsonb where extras::text like '%running%'`);
   if (config.ANTHROPIC_API_KEY) await db.query(`update order_versions set status = 'queued' where status = 'needs_key'`);
   const tick = async () => { try { while (await runNextVersion()) { /* next */ } } catch (e: any) { log.error('order runner', e?.message); } timer = setTimeout(tick, 5000); };
   timer = setTimeout(tick, 3000);
@@ -175,7 +210,7 @@ const FILE = (ref: string | null, name: string) => ref ? signedFileUrl(ref, 3600
 function versionOut(v: any, o: any, p: U) {
   const base = `${o.code} ${safeName(o.client_name)} V${v.version}`;
   return { id: Number(v.id), version: v.version, status: v.status, step: v.step, request: v.request, summary: v.summary, walls: v.walls, questions: v.questions, error: v.error,
-    files: { pdf: FILE(v.pdf_ref, `${base} proposal.pdf`), dxf: FILE(v.dxf_ref, `${base}.dxf`), xlsx: p.perms.has('money') ? FILE(v.xlsx_ref, `${base} materials.xlsx`) : null, layouts: FILE(v.layouts_ref, `${base} cutting layouts.pdf`) },
+    extras: v.extras || {}, files: { pdf: FILE(v.pdf_ref, `${base} proposal.pdf`), dxf: FILE(v.dxf_ref, `${base}.dxf`), xlsx: p.perms.has('money') ? FILE(v.xlsx_ref, `${base} materials.xlsx`) : null, layouts: FILE(v.layouts_ref, `${base} cutting layouts.pdf`) },
     quote: p.perms.has('money') ? v.quote : null, quoteId: v.quote_id, panelCost: p.perms.has('admin') && v.panel_cost !== null ? Number(v.panel_cost) : null,
     costUsd: p.perms.has('admin') ? Number(v.cost_usd) : null, tokens: p.perms.has('admin') ? v.tokens : null, turns: v.turns, by: v.created_by, at: ms(v.created_at), started: ms(v.started_at), finished: ms(v.finished_at) };
 }
@@ -281,6 +316,22 @@ export function orderRoutes(r: Router) {
     });
     setTimeout(() => void runNextVersion(), 50);
     return done(ctx, out);
+  });
+  /* make the DXF, or the material sheet + cutting layouts, for a ready version */
+  r.post('/api/v1/orders/:code/versions/:v/generate', staff(), async ctx => {
+    const p = userOf(ctx); const b = parse(z.object({ what: z.enum(['dxf', 'materials']) }), ctx.body);
+    const o = await orderFor(db, p, ctx.params.code);
+    const v = await one(db, 'select * from order_versions where order_id = $1 and version = $2', [o.id, Number(ctx.params.v)]);
+    if (!v || v.status !== 'ready' || !v.job) throw bad('This version has no finished design yet.');
+    if (engine.state !== 'ready') throw bad('The drawing tools are still starting on the server. Try again in a few minutes.');
+    const key = `${v.id}:${b.what}`;
+    if (!extraRuns.has(key) && !(b.what === 'dxf' ? v.dxf_ref : v.xlsx_ref)) {
+      await setExtra(v.id, b.what, 'running');
+      await ev(db, o.id, `${b.what === 'dxf' ? 'DXF' : 'Material sheet and cutting layouts'} for V${v.version} asked by ${p.user.name}`, p.user.id);
+      const run = generateExtra(v, o, b.what).finally(() => extraRuns.delete(key)); extraRuns.set(key, run);
+      if (config.NODE_ENV === 'test') await run;
+    }
+    return { ok: true, order: await orderDetail(db, p, ctx.params.code) };
   });
   r.post('/api/v1/orders/:code/notes', staff(), async ctx => {
     const p = userOf(ctx); const b = parse(z.object({ text: z.string().trim().min(1).max(1000) }), ctx.body);

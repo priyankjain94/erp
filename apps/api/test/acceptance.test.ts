@@ -1103,7 +1103,13 @@ test('31. orders: floor plan → fixed order code, lead, Claude designer drives 
   assert.match(calls[2].body.messages.at(-1).content[0].content[0].text, /REJECTED[\s\S]*wider than 900/);
   assert.match(calls[3].body.messages.at(-1).content[0].content[0].text, /ACCEPTED/);
   assert.ok(calls[4].body.messages.at(-1).content[0].content.some((b: any) => b.type === 'image'), 'drawn page shown');
-  assert.ok(v1.pdf_ref && v1.dxf_ref, 'proposal PDF + DXF stored'); assert.ok(v1.xlsx_ref, 'materials sheet stored'); assert.ok(Number(v1.panel_cost) > 0);
+  assert.ok(v1.pdf_ref, 'proposal PDF stored'); assert.equal(v1.dxf_ref, null, 'DXF only on request'); assert.equal(v1.xlsx_ref, null, 'material sheet only on request');
+  const gd = await api('POST', `/api/v1/orders/${made.code}/versions/1/generate`, { what: 'dxf' }, T.owner);
+  assert.ok(gd.order.versions[0].files.dxf, JSON.stringify(gd.order.versions[0].extras)); assert.equal(gd.order.versions[0].files.xlsx, null);
+  const gm = await api('POST', `/api/v1/orders/${made.code}/versions/1/generate`, { what: 'materials' }, T.owner);
+  assert.ok(gm.order.versions[0].files.xlsx && gm.order.versions[0].files.layouts, JSON.stringify(gm.order.versions[0].extras));
+  assert.ok(gm.order.versions[0].panelCost > 0);
+  assert.equal((await api('POST', `/api/v1/orders/${made.code}/versions/1/generate`, { what: 'zip' }, T.owner)).status, 400);
   assert.equal(v1.job.rooms[0].pdf, undefined, 'stored job keeps page numbers, not server paths');
   assert.ok(Number(v1.cost_usd) > 0); assert.equal(v1.turns, 5);
   // quotation on the lead: wardrobe 4200 x 2100, loft 4200 x 600, glass 1800 x 2100
