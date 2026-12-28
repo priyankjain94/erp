@@ -1168,6 +1168,37 @@ test('31. orders: floor plan → fixed order code, lead, Claude designer drives 
   assert.ok(comp.ok, JSON.stringify(comp));
   const jt = (await api('GET', `/api/v1/orders/${made.code}`, undefined, T.owner)).order.journey.tickets;
   assert.equal(jt.length, 1); assert.equal(jt[0].category, 'installation');
+  // free mode: a person marks the walls, code designs and draws. No Claude call.
+  const slot2 = await api('POST', '/api/v1/uploads', { contentType: 'application/pdf', size: pdf.length }, T.owner);
+  await fetch(base + slot2.uploadUrl, { method: 'PUT', body: Buffer.concat([pdf, Buffer.from('\n%mark')]) });
+  const mk = await api('POST', '/api/v1/orders', { client: 'Meera Marked', phone: '98111 77002', city: 'Raipur', planRef: slot2.ref, planName: 'plan.pdf', mode: 'mark' }, T.owner);
+  assert.ok(mk.ok, JSON.stringify(mk));
+  const mo = mk.state.erp.orders.find((o: any) => o.code === mk.code); assert.equal(mo.status, 'marking'); assert.equal(mo.latest, null);
+  const plan = await api('GET', `/api/v1/orders/${mk.code}/plan`, undefined, T.owner);
+  assert.equal(plan.pages.length, 1); assert.equal(plan.pages[0].w, 2150);
+  assert.equal((await fetch(base + plan.pages[0].url)).headers.get('content-type'), 'image/png');
+  const wallA = { p1: [204.7, 204.7], p2: [634.6, 205.2], inside: [420, 420], length: 4200 };
+  const badMarks = await api('POST', `/api/v1/orders/${mk.code}/versions`, { marks: { ceiling: 2700, rooms: [{ name: 'Master bedroom', page: 1, walls: [{ ...wallA, length: 750, open1: true }] }] } }, T.owner);
+  assert.equal(badMarks.status, 400); assert.match(badMarks.error?.message || badMarks.message || JSON.stringify(badMarks), /cannot be divided/);
+  const nCalls = calls.length;
+  const mv = await api('POST', `/api/v1/orders/${mk.code}/versions`, { marks: { ceiling: 2700, rooms: [
+    { name: 'Master bedroom', page: 1, finish: 'walnut', style: 'balanced', walls: [wallA] },
+    { name: 'Kids bedroom', page: 1, finish: 'sage green', style: 'storage', walls: [{ p1: [965, 204.7], p2: [658, 204.7], inside: [800, 400], length: 3000, open1: true }], masks: [[700, 300, 760, 340]] }] } }, T.owner);
+  assert.equal(mv.version, 1, JSON.stringify(mv));
+  assert.equal(await orders.runNextVersion(), true);
+  const mver = await q1(`select v.* from order_versions v join orders o on o.id = v.order_id where o.code = $1`, [mk.code]);
+  assert.equal(mver.status, 'ready', mver.error); assert.equal(calls.length, nCalls, 'no Claude call for marked walls'); assert.equal(Number(mver.cost_usd), 0);
+  const mj = mver.job.rooms;
+  assert.equal(mj[0].body, 2100); assert.deepEqual(mj[0].lofts, [600]); assert.equal(mj[0].runs[0].side, 'T'); assert.deepEqual(mj[0].runs[0].at, [204.7, 205]);
+  assert.equal(mj[0].runs[0].cabs.reduce((t: number, c: any) => t + c.w, 0) + mj[0].runs[0].fill[0] + mj[0].runs[0].fill[1], 4200);
+  assert.equal(mj[0].runs[0].cabs.filter((c: any) => c.w === 900).length, 4, '900 wherever it fits');
+  assert.equal(new Set(mj[0].runs[0].cabs.map((c: any) => c.m)).size, mj[0].runs[0].cabs.length, 'no module repeated on a wall');
+  assert.ok(mj.every((r: any) => r.runs.some((q: any) => q.cabs.some((c: any) => c.glass))), 'glass in every room');
+  assert.equal(mj[1].runs[0].open_end, 'R', 'p1 is plan right; facing a top wall that is the right end'); assert.equal(mj[1].runs[0].fill[1], 0);
+  assert.ok(mver.pdf_ref); assert.ok(mver.quote.total > 0); assert.equal(mver.walls.length, 2);
+  const mdet = (await api('GET', `/api/v1/orders/${mk.code}`, undefined, T.owner)).order;
+  assert.equal(mdet.versions[0].marked, true); assert.equal(mdet.status, 'ready');
+  assert.ok((await api('GET', `/api/v1/orders/${mk.code}/plan`, undefined, T.owner)).marks.rooms.length === 2, 'marks come back for the next version');
   // rates are the owner's to set
   assert.equal((await api('PUT', '/api/v1/settings/proposal-rates', { wardrobe: 1800 }, other)).status, 403);
   assert.equal((await api('PUT', '/api/v1/settings/proposal-rates', { wardrobe: 1800 }, T.owner)).rates.wardrobe, 1800);
